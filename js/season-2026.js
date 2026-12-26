@@ -18,8 +18,8 @@ Arizona 78 Utah St. 66|Arkansas 94 High Point 88|Texas 74 Gonzaga 68|Purdue 79 M
 Duke 80 St. John's 75|UConn 67 Michigan St. 63|Iowa 77 Nebraska 71|Illinois 65 Houston 55|Arizona 109 Arkansas 88|Purdue 79 Texas 77|Michigan 90 Alabama 77|Tennessee 76 Iowa St. 62
 UConn 73 Duke 72|Illinois 71 Iowa 59|Arizona 79 Purdue 64|Michigan 95 Tennessee 62|UConn 71 Illinois 62|Michigan 91 Arizona 73|Michigan 69 UConn 63`
   .split(/[|\n]/).map(g => { const m = g.match(/^(.+) (\d+) (.+) (\d+)$/); return [m[1], +m[2], m[3], +m[4]]; });
-export const season2026 = { id: '2026', label: 'Practice: 2026 teams, real results', year: 2026, practice: true, regions: Object.keys(R), field, results: resultsFromScores(field, G).results };
-export const season2027 = { id: '2027', label: '2027 tournament', year: 2027, practice: false, regions: ['East', 'South', 'West', 'Midwest'], field: null, results: {}, fieldDate: '2027-03-14', locksAt: '2027-03-18T15:00:00Z' };
+export const season2026 = { id: '2026', label: 'Practice: 2026 men’s teams, real results', year: 2026, practice: true, locksAt: '2026-03-19T15:00:00Z', regions: Object.keys(R), field, results: resultsFromScores(field, G).results };
+export const season2027 = { id: '2027', label: 'Men’s 2027 tournament', year: 2027, practice: false, regions: ['East', 'South', 'West', 'Midwest'], field: null, results: {}, fieldDate: '2027-03-14', locksAt: '2027-03-18T15:00:00Z' };
 
 /** Invented results: better seeds win about as often as they really do, upsets included. */
 export function madeUpResults(rounds, seed) {

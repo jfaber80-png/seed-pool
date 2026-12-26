@@ -1,6 +1,7 @@
 // Preview store: one browser, no accounts. Same methods as store-supabase.js.
 import { config } from '../config.js';
 import { season2026, season2027, seasonTest } from './season-2026.js';
+import { season2026w, season2027w } from './season-2026w.js';
 import { madeUpEntries } from './demo.js';
 const KEY = 'seedpool.v1';
 let state, mem;
@@ -12,15 +13,15 @@ const samplePools = [
   { id: 'test', seasonId: '2026-test', name: 'Test pool: 2026 teams', code: 'TESTPOOL', ownerId: 'me', role: 'manager', plan: 'full', locksAt: '2026-03-19T15:00:00Z', replay: 2, sample: 'Real 2026 teams. Entries and results are made up, played through the second round.', settings: settings('For testing. Nothing here is real except the teams.') },
   { id: 'sample', seasonId: '2026', name: 'Sample pool: 2026 replay', code: 'SAMPLE26', ownerId: 'me', role: 'manager', plan: 'full', locksAt: '2026-03-19T15:00:00Z', replay: 3, sample: 'Real 2026 teams and results. Entries are made up.', settings: settings('Replay last season round by round to see how the app works.') }];
 const sampleEntries = (id, n, seed) => madeUpEntries(n, seed).map((e, i) => ({ id: `${id}-${i}`, poolId: id, userId: i % 25 === 3 ? 'me' : null, name: e.name, player: i % 25 === 3 ? 'You' : e.player, email: i % 25 === 3 ? 'you@example.com' : `${e.player}.${e.name}`.toLowerCase().replace(/[^a-z.]+/g, '') + '@example.com', paid: i % 7 !== 0, settledBy: '', picks: e.picks }));
-const VERSION = 3;
-const fresh = () => ({ version: VERSION, me: { id: 'me', name: 'You' }, seasons: { 2027: copy(season2027) }, pools: copy(samplePools), entries: [...sampleEntries('test', 75, 11), ...sampleEntries('sample', 100, 12)] });
+const VERSION = 4;
+const fresh = () => ({ version: VERSION, me: { id: 'me', name: 'You' }, seasons: { 2027: copy(season2027), '2027w': copy(season2027w) }, pools: copy(samplePools), entries: [...sampleEntries('test', 75, 11), ...sampleEntries('sample', 100, 12)] });
 function upgrade(s) { // an earlier preview: keep the person's own pools, refresh the samples
   const f = fresh(), ids = ['test', ...(s.pools.some(p => p.id === 'sample') ? ['sample'] : [])];
-  s.pools = [...f.pools.filter(p => ids.includes(p.id)), ...s.pools.filter(p => !['test', 'sample'].includes(p.id))]; s.entries = [...f.entries.filter(e => ids.includes(e.poolId)), ...s.entries.filter(e => !['test', 'sample'].includes(e.poolId))]; s.version = VERSION; return s;
+  s.pools = [...f.pools.filter(p => ids.includes(p.id)), ...s.pools.filter(p => !['test', 'sample'].includes(p.id))]; s.entries = [...f.entries.filter(e => ids.includes(e.poolId)), ...s.entries.filter(e => !['test', 'sample'].includes(e.poolId))]; s.seasons = { ...f.seasons, ...s.seasons }; s.version = VERSION; return s;
 }
 function load() { if (state) return state; try { state = JSON.parse(localStorage.getItem(KEY)); } catch { state = null; } if (!state?.pools) state = mem || fresh(); if (state.version !== VERSION) { upgrade(state); save(); } return state; }
 function save() { mem = state; try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* private mode: keep in memory */ } }
-const seasonOf = id => id === '2026' ? season2026 : id === '2026-test' ? seasonTest : load().seasons[id];
+const seasonOf = id => id === '2026' ? season2026 : id === '2026w' ? season2026w : id === '2026-test' ? seasonTest : load().seasons[id];
 const need = (ok, msg) => { if (!ok) throw new Error(msg); };
 export const isLocked = p => p.replay != null ? p.replay >= 1 : Date.now() >= Date.parse(p.locksAt);
 
@@ -29,7 +30,7 @@ export const store = {
   async site() { return { password: false, fees: true }; },
   async me() { return { ...load().me, siteAdmin: true }; },
   async setName(name) { load().me.name = name; state.entries.forEach(e => { if (e.userId === 'me' && e.player === 'You') e.player = name; }); save(); },
-  async seasons() { return [seasonOf('2027'), seasonOf('2026-test'), seasonOf('2026')].map(s => ({ ...s, hasField: !!s.field })); },
+  async seasons() { return ['2027', '2027w', '2026', '2026w', '2026-test'].map(seasonOf).map(s => ({ ...s, hasField: !!s.field })); },
   async pools() { const s = load(); return s.pools.map(p => ({ ...copy(p), entryCount: s.entries.filter(e => e.poolId === p.id).length, mine: s.entries.filter(e => e.poolId === p.id && e.userId === 'me').length })); },
   async pool(id) { const s = load(), p = s.pools.find(p => p.id === id); need(p, 'That pool is not in this browser'); return { pool: copy(p), season: seasonOf(p.seasonId), entries: copy(s.entries.filter(e => e.poolId === id)) }; },
   async createPool(d) { load(); const p = { id: uid(), code: code(), ownerId: 'me', role: 'manager', plan: d.replay != null ? 'full' : 'free', ...d }; state.pools.push(p); save(); return p.id; },
@@ -48,6 +49,7 @@ export const store = {
   async setSource(poolId, id, source) { load().entries.find(e => e.id === id).settledBy = source; save(); },
   async setAlerts(on) { load().me.alerts = on; save(); },
   async alertList() { return load().me.alerts ? [{ email: 'you@example.com', name: state.me.name }] : []; },
+  async season(id) { return copy(seasonOf(id)); },
   async saveField(seasonId, regions, field) { const s = load().seasons[seasonId]; s.regions = regions; s.field = field; s.results = {}; save(); },
   async setResults(seasonId, results) { load().seasons[seasonId].results = results; save(); },
   async reset() { state = fresh(); save(); }

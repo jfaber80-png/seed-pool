@@ -1,5 +1,5 @@
 // Writes 002_seasons.sql from the season files.  node supabase/make-seed.mjs
-import fs from 'fs'; import { madeUpEntries } from '../js/demo.js'; import { season2026 as a, season2027 as b, seasonTest as t } from '../js/season-2026.js';
+import fs from 'fs'; import { season2026w as aw, season2027w as bw } from '../js/season-2026w.js'; import { madeUpEntries } from '../js/demo.js'; import { season2026 as a, season2027 as b, seasonTest as t } from '../js/season-2026.js';
 const q = x => `'${(typeof x === 'string' ? x : JSON.stringify(x)).replace(/'/g, "''")}'`;
 fs.writeFileSync(new URL('./migrations/002_seasons.sql', import.meta.url), `-- Seasons: 2027 (field added on selection day) and 2026 for practice pools.
 insert into public.seasons (id, label, is_practice, regions, field, locks_at) values
@@ -9,8 +9,17 @@ insert into public.seasons (id, label, is_practice, regions, field, locks_at) va
 select public.write_results('2026', ${q(a.results)}, 'manual');
 select public.write_results('2026-test', ${q(t.results)}, 'manual');\n`);
 
+fs.writeFileSync(new URL('./migrations/004_womens_tournament.sql', import.meta.url), `-- Adds the women's tournament: 2027 (teams added on selection day) and 2026 for practice pools. Safe to run twice.
+insert into public.seasons (id, label, is_practice, regions, field, locks_at) values
+  ('2027w', ${q(bw.label)}, false, ${q(bw.regions)}, null, ${q(bw.locksAt)}),
+  ('2026w', ${q(aw.label)}, true, ${q(aw.regions)}, ${q(aw.field)}, ${q(aw.locksAt)})
+  on conflict (id) do update set label = excluded.label;
+update public.seasons set label = ${q(b.label)} where id = '2027';
+update public.seasons set label = ${q(a.label)} where id = '2026';
+select public.write_results('2026w', ${q(aw.results)}, 'manual');\n`);
+
 const read = f => fs.readFileSync(new URL('./migrations/' + f, import.meta.url), 'utf8');
-fs.writeFileSync(new URL('./setup.sql', import.meta.url), `-- Seed Pool: complete database setup. Paste all of this into the Supabase SQL editor and run it once.\n-- Built from the files in migrations/ by make-seed.mjs.\nbegin;\n${read('001_seed_pool.sql')}\n${read('002_seasons.sql')}\n${read('003_contacts_and_alerts.sql')}commit;\n`);
+fs.writeFileSync(new URL('./setup.sql', import.meta.url), `-- Seed Pool: complete database setup. Paste all of this into the Supabase SQL editor and run it once.\n-- Built from the files in migrations/ by make-seed.mjs.\nbegin;\n${read('001_seed_pool.sql')}\n${read('002_seasons.sql')}\n${read('003_contacts_and_alerts.sql')}\n${read('004_womens_tournament.sql')}commit;\n`);
 fs.writeFileSync(new URL('./test-pool.sql', import.meta.url), `-- Makes a test pool you manage: 2026 teams, 75 made-up entries, made-up results through the second round.
 -- Sign in to the site once, make yourself site admin, then run this. Delete the pool from its Manage tab when done.
 do $$

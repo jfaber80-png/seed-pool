@@ -44,6 +44,7 @@ export const store = {
   async setSource(poolId, id, source) { ok(await (await client()).rpc('set_settled_by', { p_entry: id, p_source: source })); },
   async setAlerts(on) { ok(await (await client()).rpc('set_alerts', { p_on: on })); },
   async alertList() { return ok(await (await client()).rpc('alert_list')); },
+  async season(id) { const c = await client(), [s, r] = await Promise.all([c.from('seasons').select('*').eq('id', id).maybeSingle(), c.from('results').select('*').eq('season_id', id)]); if (!ok(s)) throw new Error('That tournament needs the latest database update'); return toSeason(s.data, ok(r)); },
   async saveField(seasonId, regions, field) { ok(await (await client()).from('seasons').update({ regions, field }).eq('id', seasonId)); },
   async setResults(seasonId, results) { ok(await (await client()).rpc('admin_set_results', { p_season: seasonId, p_results: results })); }
 };
