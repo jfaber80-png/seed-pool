@@ -20,3 +20,4 @@ Record-keeping for private pools: picks, scores, standings. It never collects, h
 9. Trademarks: the site avoids "March Madness", "Final Four", "Sweet Sixteen" and "Elite Eight", and uses team names only to say who is playing. Is the NCAA mention in the footer fine? Is the name "Seed Pool" clear to use?
 10. Score data: can the public ESPN address be used, or is a licensed feed needed?
 11. Which company should run this? An existing LLC, or a separate one so its risk does not reach other sites?
+12. The site keeps an opt-in email list for news of new games. What do the emails need under CAN-SPAM and state law (postal address, unsubscribe link), and may anyone aged 13 to 17 be on the list?

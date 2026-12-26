@@ -19,7 +19,7 @@ export const store = {
   async setPlan(id, plan) { ok(await (await client()).rpc('admin_set_plan', { p_pool: id, p_plan: plan })); },
   async me() { const c = await client(); user = (await c.auth.getSession()).data.session?.user || null; if (!user) return null;
     const p = ok(await c.from('profiles').select('*').eq('id', user.id).maybeSingle()); const [admin, access] = (await Promise.all([c.rpc('is_site_admin'), c.rpc('has_access')])).map(ok);
-    return { id: user.id, email: user.email, name: p?.display_name || '', adult: p?.confirmed_13_plus || false, siteAdmin: admin, access }; },
+    return { id: user.id, email: user.email, name: p?.display_name || '', adult: p?.confirmed_13_plus || false, siteAdmin: admin, access, alerts: p?.wants_alerts || false }; },
   async signIn(email) { const c = await client(); ok(await c.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } })); },
   async signOut() { await (await client()).auth.signOut(); },
   async setName(name) { ok(await (await client()).from('profiles').upsert({ id: user.id, display_name: name, confirmed_13_plus: true })); },
@@ -28,16 +28,21 @@ export const store = {
   async pools() { return ok(await (await client()).rpc('my_pools')).map(p => ({ ...toPool(p, user.id), entryCount: p.entry_count, mine: p.my_entries })); },
   async pool(id) { const c = await client(), p = ok(await c.from('pools').select('*').eq('id', id).single());
     const [s, r, e] = await Promise.all([c.from('seasons').select('*').eq('id', p.season_id).single(), c.from('results').select('*').eq('season_id', p.season_id), c.rpc('pool_entries', { p_pool: id })]);
-    return { pool: toPool(p, user.id), season: toSeason(ok(s), ok(r)), entries: ok(e).map(toEntry) }; },
+    const entries = ok(e).map(toEntry), out = { pool: toPool(p, user.id), season: toSeason(ok(s), ok(r)), entries };
+    if (p.owner_id === user.id) { const { data, error } = await c.rpc('pool_private', { p_pool: id }); out.needsUpdate = error?.code === 'PGRST202'; const by = Object.fromEntries((data || []).map(x => [x.entry_id, x])); entries.forEach(x => { x.email = by[x.id]?.email || ''; x.settledBy = by[x.id]?.settled_by || ''; }); }
+    return out; },
   async createPool(d) { return ok(await (await client()).rpc('create_pool', { p_season: d.seasonId, p_name: d.name, p_locks_at: d.locksAt, p_settings: d.settings, p_replay: d.replay ?? null, p_agreed: true })); },
   async updatePool(id, d) { const row = {}; if ('name' in d) row.name = d.name; if ('locksAt' in d) row.locks_at = d.locksAt; if ('settings' in d) row.settings = d.settings; if ('replay' in d) row.replay_round = d.replay; ok(await (await client()).from('pools').update(row).eq('id', id)); },
   async deletePool(id) { ok(await (await client()).from('pools').delete().eq('id', id)); },
   async join(code) { const id = ok(await (await client()).rpc('join_pool', { p_code: code.trim().toUpperCase() })); if (!id) throw new Error('No pool has that code. Check it with whoever invited you.'); return id; },
   async saveEntry(poolId, e) { const c = await client(), row = { pool_id: poolId, name: e.name, player_name: e.player, picks: e.picks };
     if (e.id) { ok(await c.from('entries').update({ name: e.name, player_name: e.player, picks: e.picks }).eq('id', e.id)); return e.id; }
-    row.user_id = e.asManager ? null : user.id; const id = crypto.randomUUID(); ok(await c.from('entries').insert({ id, ...row })); return id; },
+    row.user_id = user.id; const id = crypto.randomUUID(); ok(await c.from('entries').insert({ id, ...row })); return id; },
   async deleteEntry(poolId, id) { ok(await (await client()).from('entries').delete().eq('id', id)); },
   async setPaid(poolId, id, paid) { ok(await (await client()).rpc('set_paid', { p_entry: id, p_paid: paid })); },
+  async setSource(poolId, id, source) { ok(await (await client()).rpc('set_settled_by', { p_entry: id, p_source: source })); },
+  async setAlerts(on) { ok(await (await client()).rpc('set_alerts', { p_on: on })); },
+  async alertList() { return ok(await (await client()).rpc('alert_list')); },
   async saveField(seasonId, regions, field) { ok(await (await client()).from('seasons').update({ regions, field }).eq('id', seasonId)); },
   async setResults(seasonId, results) { ok(await (await client()).rpc('admin_set_results', { p_season: seasonId, p_results: results })); }
 };

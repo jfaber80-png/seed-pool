@@ -10,7 +10,7 @@ select public.write_results('2026', ${q(a.results)}, 'manual');
 select public.write_results('2026-test', ${q(t.results)}, 'manual');\n`);
 
 const read = f => fs.readFileSync(new URL('./migrations/' + f, import.meta.url), 'utf8');
-fs.writeFileSync(new URL('./setup.sql', import.meta.url), `-- Seed Pool: complete database setup. Paste all of this into the Supabase SQL editor and run it once.\n-- Built from the files in migrations/ by make-seed.mjs.\nbegin;\n${read('001_seed_pool.sql')}\n${read('002_seasons.sql')}commit;\n`);
+fs.writeFileSync(new URL('./setup.sql', import.meta.url), `-- Seed Pool: complete database setup. Paste all of this into the Supabase SQL editor and run it once.\n-- Built from the files in migrations/ by make-seed.mjs.\nbegin;\n${read('001_seed_pool.sql')}\n${read('002_seasons.sql')}\n${read('003_contacts_and_alerts.sql')}commit;\n`);
 fs.writeFileSync(new URL('./test-pool.sql', import.meta.url), `-- Makes a test pool you manage: 2026 teams, 75 made-up entries, made-up results through the second round.
 -- Sign in to the site once, make yourself site admin, then run this. Delete the pool from its Manage tab when done.
 do $$
@@ -25,4 +25,5 @@ begin
   select v_pool, case when n % 25 = 4 then v_owner end, e->>'name', e->>'player', e->'picks' from jsonb_array_elements(${q(madeUpEntries(75, 11))}::jsonb) with ordinality x(e, n);
   update public.entries e set paid = true from (select id, row_number() over (order by name) n from public.entries where pool_id = v_pool) r where e.id = r.id and r.n % 7 <> 0;
   update public.pools set replay_round = 2 where id = v_pool;
+  insert into public.entry_private (entry_id, email) select id, lower(regexp_replace(player_name || '.' || name, '[^A-Za-z.]+', '', 'g')) || '@example.com' from public.entries where pool_id = v_pool and user_id is null;
 end $$;\n`);

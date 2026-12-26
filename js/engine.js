@@ -206,7 +206,7 @@ export function earlyClashes(picks) {
 
 export const isComplete = picks => SEEDS.every(s => picks?.[s] && SLOT_INDEX[picks[s]] !== undefined && seedOf(picks[s]) === s);
 
-// ---------- names, imports and score feeds ----------
+// ---------- names, field lists and score feeds ----------
 const ALIASES = { connecticut: 'uconn', 'miami fl': 'miami', 'miami florida': 'miami', 'miami ohio': 'miami oh', 'mcneese st': 'mcneese', 'long island university': 'long island', liu: 'long island', 'queens nc': 'queens', 'queens university': 'queens', 'california baptist': 'cal baptist', mississippi: 'ole miss', 'southern california': 'usc', 'brigham young': 'byu', 'virginia commonwealth': 'vcu', 'prairie view a m': 'prairie view', pv: 'prairie view', 'st marys ca': 'st marys', 'nc st': 'north carolina st', unc: 'north carolina', 'texas christian': 'tcu', 'central florida': 'ucf', 'southern methodist': 'smu', 'usf': 'south florida', 'nebraska omaha': 'omaha', 'american university': 'american', 'siu edwardsville': 'siue' };
 export function normalName(s) {
   const n = String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/['’.]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/\bstate\b/g, 'st').replace(/\bsaint\b/g, 'st');
@@ -269,21 +269,4 @@ export function parseField(text) {
   const missing = SLOTS.filter(s => !field[s]);
   if (missing.length) errors.push(`${missing.length} of 64 places are empty${regions.length ? ', such as ' + (regions[REGION_LETTERS.indexOf(missing[0][0])] || 'a missing region') + ' ' + seedOf(missing[0]) : ''}`);
   return { regions, field, errors };
-}
-
-/** Google Form responses. Picks are matched by team name, so column order and headings can change every year. */
-export function parseEntries(text, field) {
-  const rows = parseCSV(text); if (rows.length < 2) return { entries: [], problems: ['Paste the heading row and at least one response'] };
-  const head = rows[0].map(h => h.toLowerCase()), idx = nameIndex(field), entries = [], problems = [];
-  const col = re => head.findIndex(h => re.test(h));
-  const cE = col(/e-?mail/), cN = col(/entry|team name|nickname/), cP = head.findIndex((h, i) => /name/.test(h) && i !== cN && !/entry/.test(h));
-  rows.slice(1).forEach((r, k) => {
-    const picks = {}, skip = new Set([cE, cN, cP]); let unknown = 0;
-    r.forEach((v, i) => { if (skip.has(i) || !v) return; const s = findSlot(idx, v.replace(/^#?\d+[.):\s-]+/, '')); if (s) picks[seedOf(s)] = s; });
-    unknown = 16 - Object.keys(picks).length;
-    const name = r[cN] || r[cP] || `Entry ${k + 1}`;
-    if (unknown) problems.push(`Row ${k + 2} (${name}): ${unknown} pick${unknown > 1 ? 's' : ''} missing or not recognized`);
-    entries.push({ name, player: r[cP] || name, email: r[cE] || '', picks });
-  });
-  return { entries, problems };
 }

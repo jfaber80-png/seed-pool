@@ -31,6 +31,8 @@ Until `config.js` has a Supabase address, the app runs in **preview mode**: ever
 
    Then follow the notes in `supabase/003_schedule_score_sync.sql` and run it.
 
+A database set up before December 26, 2026 also needs `supabase/migrations/003_contacts_and_alerts.sql`, run once in the SQL editor. `setup.sql` already includes it.
+
 ## Site-wide switches
 
 | Switch | How |
@@ -51,7 +53,7 @@ The password screen and the page code can be downloaded by anyone, as on any Git
 
 | Path | What it does |
 | --- | --- |
-| `js/engine.js` | Scoring, ranking, ties, payouts, best possible, forecasts, imports. No page code. |
+| `js/engine.js` | Scoring, ranking, ties, payouts, best possible, forecasts, field lists. No page code. |
 | `js/app.js` | Pages and actions |
 | `js/store-local.js`, `js/store-supabase.js` | Preview and live storage, same methods |
 | `js/legal.js` | Terms, privacy notice, pools and money (drafts) |
@@ -62,7 +64,8 @@ The password screen and the page code can be downloaded by anyone, as on any Git
 
 - Nobody in a pool, the manager included, can read another person's picks before the lock.
 - After the lock, players cannot change picks, and the manager cannot change lock time, scoring or prizes.
-- A manager can add entries for people without accounts at any time; any added or changed after the lock are labeled.
+- The database allows a manager to add entries for people without accounts, labeled if after the lock. The app has no screen for it.
+- Only a pool's manager can see its players' emails and how they settled. Only site admins can list who asked for new game alerts.
 - Only site admins and the score feed can change results. An admin's fix is never overwritten by the feed.
 
 ## Known limits
