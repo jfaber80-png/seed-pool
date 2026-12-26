@@ -1,0 +1,73 @@
+# Seed Pool
+
+Private seed pools for family and friends. Pick one team from each seed; every win is worth 10 points plus the seed.
+
+- Static web app: plain HTML, CSS and JavaScript, no build step. Host it on GitHub Pages or anywhere else.
+- Supabase (Postgres) holds accounts, pools and picks, and enforces who can see what.
+- A scheduled function reads finished games every five minutes during the tournament.
+
+Until `config.js` has a Supabase address, the app runs in **preview mode**: everything is saved in one browser.
+
+## Try it on your computer
+
+    npm start        # then open http://localhost:8080
+    npm install && npm test
+
+## Go live
+
+1. **Create a Supabase project.** In the SQL editor, paste all of `supabase/setup.sql` and run it once.
+2. **Set the site password** in the SQL editor: `select set_site_password('at least ten characters');` Pass `null` to open the site.
+3. **Connect the app.** Put the project URL and publishable key in `config.js`. Never put a secret key there. Fill in `operatorName`, `contactEmail` and `governingState`.
+4. **Host it.** Push to `main`. In the repository, Settings > Pages > Source: GitHub Actions. The workflow runs the tests, then publishes only the website files. Set a custom address on the same page, not in a file here, so the address is not listed in the code.
+5. **Allow sign-in.** In Supabase, Authentication > URL Configuration: set the site's exact address as Site URL and as a redirect URL. Until you connect your own email sender (SMTP), sign-in links reach only members of your Supabase team, two an hour.
+6. **Make yourself site admin.** Sign in once on the site, then:
+   `insert into site_admins select id from auth.users where email = 'you@example.com';`
+7. **Load the test pool** (optional): run `supabase/test-pool.sql`.
+8. **Turn on scores.** With the Supabase CLI linked to the project:
+
+       npm run copy-engine
+       supabase secrets set SYNC_SECRET=<long random text> SEASON_ID=2027
+       supabase functions deploy sync-scores --no-verify-jwt
+
+   Then follow the notes in `supabase/003_schedule_score_sync.sql` and run it.
+
+## Site-wide switches
+
+| Switch | How |
+| --- | --- |
+| Site password | `select set_site_password('...')`, or `null` for none |
+| Entry amounts for everyone | `update site_settings set public_fees = true;` Off by default: only site admins can set one |
+| Turn on a full pool by hand | Manage > Plan, as site admin |
+
+The password screen and the page code can be downloaded by anyone, as on any GitHub Pages site. What the password protects is everything in the database: without it nobody can create or join a pool.
+
+## Each season
+
+- On selection day, open any pool for that season, then Manage > Load the field. Paste region, seed and team, one per line. Opening round pairings go on the same seed; the score feed replaces them with the winner.
+- List regions so the first two meet in one national semifinal and the last two in the other.
+- To add another season, insert a row in `seasons`, set `SEASON_ID`, and change the dates in the schedule.
+
+## Where things are
+
+| Path | What it does |
+| --- | --- |
+| `js/engine.js` | Scoring, ranking, ties, payouts, best possible, forecasts, imports. No page code. |
+| `js/app.js` | Pages and actions |
+| `js/store-local.js`, `js/store-supabase.js` | Preview and live storage, same methods |
+| `js/legal.js` | Terms, privacy notice, pools and money (drafts) |
+| `supabase/` | Tables, access rules, season data, test pool, score sync. Edit `migrations/`, then run `node supabase/make-seed.mjs` to rebuild `setup.sql` |
+| `tests/` | Scoring tests, and attempts to break the access rules in a real Postgres |
+
+## Rules the database enforces
+
+- Nobody in a pool, the manager included, can read another person's picks before the lock.
+- After the lock, players cannot change picks, and the manager cannot change lock time, scoring or prizes.
+- A manager can add entries for people without accounts at any time; any added or changed after the lock are labeled.
+- Only site admins and the score feed can change results. An admin's fix is never overwritten by the feed.
+
+## Known limits
+
+- The score feed is ESPN's public scoreboard address. It is undocumented, can change without notice, and its terms should be checked before a public launch. The results editor in Manage is the backup.
+- Forecasts use seed strength only.
+- Paid upgrades are not connected to a payment company. Free pools are capped at 25 entries by the database; the other full-pool features are hidden in the app only.
+- There are no email reminders yet. The Share tab writes updates for you to paste.

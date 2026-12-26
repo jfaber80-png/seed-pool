@@ -1,0 +1,8 @@
+# Private site. The search engines below may load the page only so that they see its "noindex" tag and leave it out.
+User-agent: Googlebot
+User-agent: Bingbot
+User-agent: DuckDuckBot
+Allow: /
+
+User-agent: *
+Disallow: /

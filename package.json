@@ -1,0 +1,11 @@
+{
+  "type": "module",
+  "name": "seed-pool",
+  "private": true,
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "test": "node --test tests/*.test.mjs",
+    "copy-engine": "cp js/engine.js supabase/functions/sync-scores/engine.js"
+  },
+  "devDependencies": { "@electric-sql/pglite": "^0.2.17" }
+}

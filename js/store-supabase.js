@@ -1,0 +1,43 @@
+// Live store: Supabase accounts and database. Access rules are enforced by the database (supabase/migrations), not here.
+import { config } from '../config.js';
+let sb;
+async function client() {
+  if (!sb) { const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm'); sb = createClient(config.supabaseUrl, config.supabaseAnonKey, { auth: { flowType: 'pkce', detectSessionInUrl: true } }); }
+  return sb;
+}
+const ok = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
+const toPool = (p, uid) => ({ id: p.id, seasonId: p.season_id, name: p.name, code: p.join_code, ownerId: p.owner_id, role: p.owner_id === uid ? 'manager' : 'player', locksAt: p.locks_at, plan: p.plan, replay: p.replay_round, settings: p.settings });
+const toEntry = e => ({ id: e.id, poolId: e.pool_id, userId: e.user_id, name: e.name, player: e.player_name, paid: e.paid, late: e.changed_after_lock, picks: e.picks || {}, hidden: e.hidden, complete: e.complete });
+const toSeason = (s, res = []) => ({ id: s.id, label: s.label, practice: s.is_practice, regions: s.regions || [], field: s.field, hasField: !!s.field, locksAt: s.locks_at, results: Object.fromEntries(res.map(r => [r.game_id, { w: r.winner, l: r.loser, ws: r.winner_score, ls: r.loser_score }])) });
+let user = null;
+
+export const store = {
+  mode: 'live',
+  async site() { return ok(await (await client()).rpc('site_info')); },
+  async checkPassword(p) { return ok(await (await client()).rpc('check_site_password', { p_password: p })); },
+  async enterSite(p) { return ok(await (await client()).rpc('enter_site', { p_password: p })); },
+  async setPlan(id, plan) { ok(await (await client()).rpc('admin_set_plan', { p_pool: id, p_plan: plan })); },
+  async me() { const c = await client(); user = (await c.auth.getSession()).data.session?.user || null; if (!user) return null;
+    const p = ok(await c.from('profiles').select('*').eq('id', user.id).maybeSingle()); const [admin, access] = (await Promise.all([c.rpc('is_site_admin'), c.rpc('has_access')])).map(ok);
+    return { id: user.id, email: user.email, name: p?.display_name || '', adult: p?.confirmed_13_plus || false, siteAdmin: admin, access }; },
+  async signIn(email) { const c = await client(); ok(await c.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } })); },
+  async signOut() { await (await client()).auth.signOut(); },
+  async setName(name) { ok(await (await client()).from('profiles').upsert({ id: user.id, display_name: name, confirmed_13_plus: true })); },
+  async deleteAccount() { ok(await (await client()).rpc('delete_my_account')); await this.signOut(); },
+  async seasons() { return ok(await (await client()).from('seasons').select('*').order('id', { ascending: false })).map(s => toSeason(s)); },
+  async pools() { return ok(await (await client()).rpc('my_pools')).map(p => ({ ...toPool(p, user.id), entryCount: p.entry_count, mine: p.my_entries })); },
+  async pool(id) { const c = await client(), p = ok(await c.from('pools').select('*').eq('id', id).single());
+    const [s, r, e] = await Promise.all([c.from('seasons').select('*').eq('id', p.season_id).single(), c.from('results').select('*').eq('season_id', p.season_id), c.rpc('pool_entries', { p_pool: id })]);
+    return { pool: toPool(p, user.id), season: toSeason(ok(s), ok(r)), entries: ok(e).map(toEntry) }; },
+  async createPool(d) { return ok(await (await client()).rpc('create_pool', { p_season: d.seasonId, p_name: d.name, p_locks_at: d.locksAt, p_settings: d.settings, p_replay: d.replay ?? null, p_agreed: true })); },
+  async updatePool(id, d) { const row = {}; if ('name' in d) row.name = d.name; if ('locksAt' in d) row.locks_at = d.locksAt; if ('settings' in d) row.settings = d.settings; if ('replay' in d) row.replay_round = d.replay; ok(await (await client()).from('pools').update(row).eq('id', id)); },
+  async deletePool(id) { ok(await (await client()).from('pools').delete().eq('id', id)); },
+  async join(code) { const id = ok(await (await client()).rpc('join_pool', { p_code: code.trim().toUpperCase() })); if (!id) throw new Error('No pool has that code. Check it with whoever invited you.'); return id; },
+  async saveEntry(poolId, e) { const c = await client(), row = { pool_id: poolId, name: e.name, player_name: e.player, picks: e.picks };
+    if (e.id) { ok(await c.from('entries').update({ name: e.name, player_name: e.player, picks: e.picks }).eq('id', e.id)); return e.id; }
+    row.user_id = e.asManager ? null : user.id; const id = crypto.randomUUID(); ok(await c.from('entries').insert({ id, ...row })); return id; },
+  async deleteEntry(poolId, id) { ok(await (await client()).from('entries').delete().eq('id', id)); },
+  async setPaid(poolId, id, paid) { ok(await (await client()).rpc('set_paid', { p_entry: id, p_paid: paid })); },
+  async saveField(seasonId, regions, field) { ok(await (await client()).from('seasons').update({ regions, field }).eq('id', seasonId)); },
+  async setResults(seasonId, results) { ok(await (await client()).rpc('admin_set_results', { p_season: seasonId, p_results: results })); }
+};

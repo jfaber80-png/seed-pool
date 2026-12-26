@@ -1,0 +1,28 @@
+// Writes 002_seasons.sql from the season files.  node supabase/make-seed.mjs
+import fs from 'fs'; import { madeUpEntries } from '../js/demo.js'; import { season2026 as a, season2027 as b, seasonTest as t } from '../js/season-2026.js';
+const q = x => `'${(typeof x === 'string' ? x : JSON.stringify(x)).replace(/'/g, "''")}'`;
+fs.writeFileSync(new URL('./migrations/002_seasons.sql', import.meta.url), `-- Seasons: 2027 (field added on selection day) and 2026 for practice pools.
+insert into public.seasons (id, label, is_practice, regions, field, locks_at) values
+  ('2027', ${q(b.label)}, false, ${q(b.regions)}, null, ${q(b.locksAt)}),
+  ('2026', ${q(a.label)}, true, ${q(a.regions)}, ${q(a.field)}, '2026-03-19T15:00:00Z'),
+  ('2026-test', ${q(t.label)}, true, ${q(t.regions)}, ${q(t.field)}, '2026-03-19T15:00:00Z');
+select public.write_results('2026', ${q(a.results)}, 'manual');
+select public.write_results('2026-test', ${q(t.results)}, 'manual');\n`);
+
+const read = f => fs.readFileSync(new URL('./migrations/' + f, import.meta.url), 'utf8');
+fs.writeFileSync(new URL('./setup.sql', import.meta.url), `-- Seed Pool: complete database setup. Paste all of this into the Supabase SQL editor and run it once.\n-- Built from the files in migrations/ by make-seed.mjs.\nbegin;\n${read('001_seed_pool.sql')}\n${read('002_seasons.sql')}commit;\n`);
+fs.writeFileSync(new URL('./test-pool.sql', import.meta.url), `-- Makes a test pool you manage: 2026 teams, 75 made-up entries, made-up results through the second round.
+-- Sign in to the site once, make yourself site admin, then run this. Delete the pool from its Manage tab when done.
+do $$
+declare v_owner uuid := (select user_id from public.site_admins limit 1); v_pool uuid;
+begin
+  if v_owner is null then raise exception 'Make yourself a site admin first'; end if;
+  insert into public.pools (season_id, name, join_code, owner_id, locks_at, replay_round, plan, settings, manager_agreed_at)
+  values ('2026-test', 'Test pool: 2026 teams', upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8)), v_owner, '2026-03-19T15:00:00Z', 0, 'full',
+    ${q({ fee: 10, shares: [45, 20, 15, 10, 6, 4], lastPrize: 10, maxPerPerson: 10, rules: { base: 10, seedMultiplier: 1 }, note: 'For testing. Nothing here is real except the teams.' })}, now()) returning id into v_pool;
+  insert into public.pool_members (pool_id, user_id) values (v_pool, v_owner);
+  insert into public.entries (pool_id, user_id, name, player_name, picks)
+  select v_pool, case when n % 25 = 4 then v_owner end, e->>'name', e->>'player', e->'picks' from jsonb_array_elements(${q(madeUpEntries(75, 11))}::jsonb) with ordinality x(e, n);
+  update public.entries e set paid = true from (select id, row_number() over (order by name) n from public.entries where pool_id = v_pool) r where e.id = r.id and r.n % 7 <> 0;
+  update public.pools set replay_round = 2 where id = v_pool;
+end $$;\n`);
