@@ -21,6 +21,7 @@ export const store = {
     const p = ok(await c.from('profiles').select('*').eq('id', user.id).maybeSingle()); const [admin, access] = (await Promise.all([c.rpc('is_site_admin'), c.rpc('has_access')])).map(ok);
     return { id: user.id, email: user.email, name: p?.display_name || '', adult: p?.confirmed_13_plus || false, siteAdmin: admin, access, alerts: p?.wants_alerts || false }; },
   async signIn(email) { const c = await client(); ok(await c.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } })); },
+  async verifyCode(email, token) { const { error } = await (await client()).auth.verifyOtp({ email, token, type: 'email' }); if (error) throw new Error('That code did not work. It may be mistyped, or replaced by a newer email.'); },
   async signOut() { await (await client()).auth.signOut(); },
   async setName(name) { ok(await (await client()).from('profiles').upsert({ id: user.id, display_name: name, confirmed_13_plus: true })); },
   async deleteAccount() { ok(await (await client()).rpc('delete_my_account')); await this.signOut(); },

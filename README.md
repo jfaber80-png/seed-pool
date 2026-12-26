@@ -19,7 +19,7 @@ Until `config.js` has a Supabase address, the app runs in **preview mode**: ever
 2. **Set the site password** in the SQL editor: `select set_site_password('at least ten characters');` Pass `null` to open the site.
 3. **Connect the app.** Put the project URL and publishable key in `config.js`. Never put a secret key there. Fill in `operatorName`, `contactEmail` and `governingState`.
 4. **Host it.** Push to `main`. In the repository, Settings > Pages > Source: GitHub Actions. The workflow runs the tests, then publishes only the website files. Set a custom address on the same page, not in a file here, so the address is not listed in the code.
-5. **Allow sign-in.** In Supabase, Authentication > URL Configuration: set the site's exact address as Site URL and as a redirect URL. Until you connect your own email sender (SMTP), sign-in links reach only members of your Supabase team, two an hour.
+5. **Allow sign-in.** In Supabase, Authentication > URL Configuration: set the site's exact address as Site URL and as a redirect URL. Then connect an email sender under Authentication > Emails > SMTP Settings; without one, sign-in emails reach only members of your Supabase team, two an hour. In the **Confirm sign up** and **Magic link** templates, use `docs/sign-in-email.html`, which sends a code and no link. Mail scanners and click tracking can break links.
 6. **Make yourself site admin.** Sign in once on the site, then:
    `insert into site_admins select id from auth.users where email = 'you@example.com';`
 7. **Load the test pool** (optional): run `supabase/test-pool.sql`.
