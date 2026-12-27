@@ -340,7 +340,7 @@ alter table public.site_settings drop column if exists public_fees, drop column 
 
 create or replace function public.check_settings(p jsonb) returns void language plpgsql stable security definer set search_path = '' as $$
 begin
-  if p ?| array['fee', 'shares', 'lastPrize'] then raise exception 'Pools here are for entertainment only, with no entry amounts or prizes'; end if;
+  if p ?| array['fee', 'shares', 'lastPrize'] then raise exception 'Pools here are free to play, for entertainment only'; end if;
 end $$;
 
 create or replace function public.guard_entry() returns trigger language plpgsql security definer set search_path = '' as $$
@@ -359,6 +359,18 @@ begin
       then raise exception 'This pool has reached the most entries its plan allows'; end if;
     new.changed_after_lock := v_locked;
   end if;
+  return new;
+end $$;
+
+create or replace function public.guard_pool() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if new.owner_id <> old.owner_id or new.season_id <> old.season_id or new.join_code <> old.join_code then raise exception 'That cannot be changed'; end if;
+  if (new.replay_round is null) <> (old.replay_round is null) then raise exception 'A practice pool cannot become a live pool'; end if;
+  if new.plan <> old.plan and auth.uid() is not null and not public.is_site_admin() then raise exception 'The plan cannot be changed here'; end if;
+  if new.settings is distinct from old.settings then perform public.check_settings(new.settings); end if;
+  -- Once picks are visible the lock cannot be reopened, nor scoring changed.
+  if old.replay_round is null and now() >= old.locks_at and (new.locks_at <> old.locks_at
+     or (new.settings - 'note') <> (old.settings - 'note')) then raise exception 'The pool has started, so its lock time and scoring are fixed'; end if;
   return new;
 end $$;
 
