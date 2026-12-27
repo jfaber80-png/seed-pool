@@ -7,6 +7,6 @@ export const config = {
   contactEmail: '',           // where privacy and support requests go
   governingState: '',         // e.g. Texas
   allowFeeTracking: true,     // false hides every entry-amount and prize feature site-wide
-  fullPoolPrice: '$15',       // shown on the upgrade panel: one flat software fee per pool, per season
+  fullPoolPrices: [[40, 15], [80, 39], [1000, 79]],   // software price per pool, per season: [up to this many entries, dollars]
   freePoolEntries: 25         // shown in the app; the database enforces its own copy (plan_limit)
 };

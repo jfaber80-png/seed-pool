@@ -3,7 +3,7 @@
 Not legal advice. Prepared to make a review quicker.
 
 ## What the product does
-Record-keeping for private pools: picks, scores, standings. It never collects, holds or pays out pool or prize money. Pools are free with limited features. The plan is to sell a full version for one flat price per pool per season, the same whatever the pool's size or stakes. Entry amounts are off for everyone except the site's own admins until counsel approves.
+Record-keeping for private pools: picks, scores, standings. It never collects, holds or pays out pool or prize money. Pools are free with limited features. The plan is to sell a full version per pool, per season: $15 for up to 40 entries, $39 for up to 80 and $79 above that. The price follows the number of entries, never the stakes. **Please check:** does a price that rises with the number of entries raise any concern that one flat price would not? Entry amounts are off for everyone except the site's own admins until counsel approves.
 
 ## The main point
 "Private, not gambling" is not safe wording. An entry fee, a prize and an uncertain result can be gambling under state law even among friends. The app does not claim otherwise.
