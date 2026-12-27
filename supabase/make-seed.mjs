@@ -18,6 +18,12 @@ update public.seasons set label = ${q(b.label)} where id = '2027';
 update public.seasons set label = ${q(a.label)} where id = '2026';
 select public.write_results('2026w', ${q(aw.results)}, 'manual');\n`);
 
+// One file that brings a database from update 1 to date, whether or not the women's update was run. Never touches 2027 teams.
+fs.writeFileSync(new URL('./migrations/005_team_details.sql', import.meta.url), `${fs.readFileSync(new URL('./migrations/004_womens_tournament.sql', import.meta.url), 'utf8')}
+-- Record, conference, NET and quadrants on the 2026 practice teams.
+update public.seasons set field = ${q(a.field)} where id in ('2026', '2026-test');
+update public.seasons set field = ${q(aw.field)} where id = '2026w';\n`);
+
 const read = f => fs.readFileSync(new URL('./migrations/' + f, import.meta.url), 'utf8');
 fs.writeFileSync(new URL('./setup.sql', import.meta.url), `-- Seed Pool: complete database setup. Paste all of this into the Supabase SQL editor and run it once.\n-- Built from the files in migrations/ by make-seed.mjs.\nbegin;\n${read('001_seed_pool.sql')}\n${read('002_seasons.sql')}\n${read('003_contacts_and_alerts.sql')}\n${read('004_womens_tournament.sql')}commit;\n`);
 fs.writeFileSync(new URL('./test-pool.sql', import.meta.url), `-- Makes a test pool you manage: 2026 teams, 75 made-up entries, made-up results through the second round.

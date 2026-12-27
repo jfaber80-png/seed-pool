@@ -1,5 +1,6 @@
 // The 2026 field and every result, used for practice pools and for testing.
 import { resultsFromScores, REGION_LETTERS, participants, gamesInRound, gameId, winChance, rng } from './engine.js';
+import { details2026 } from './details-2026.js';
 const R = {
   East: ['Duke','UConn','Michigan St.','Kansas',"St. John's",'Louisville','UCLA','Ohio St.','TCU','UCF','South Florida','Northern Iowa','Cal Baptist','North Dakota St.','Furman','Siena'],
   South: ['Florida','Houston','Illinois','Nebraska','Vanderbilt','North Carolina',"Saint Mary's",'Clemson','Iowa','Texas A&M','VCU','McNeese','Troy','Penn','Idaho','Prairie View'],
@@ -8,7 +9,7 @@ const R = {
 };
 const WAS = { B16: 'PV/Lehigh', C11: 'Texas/NC State', D11: 'Miami (OH)/SMU', D16: 'UMBC/Howard' };
 const field = {};
-Object.values(R).forEach((t, i) => t.forEach((n, s) => { const k = REGION_LETTERS[i] + (s + 1); field[k] = { n }; if (WAS[k]) field[k].was = WAS[k]; }));
+Object.values(R).forEach((t, i) => t.forEach((n, s) => { const k = REGION_LETTERS[i] + (s + 1); field[k] = { n, ...details2026[n] }; if (WAS[k]) field[k].was = WAS[k]; }));
 const G = `Duke 71 Siena 65|TCU 66 Ohio St. 64|St. John's 77 Northern Iowa 53|Kansas 68 Cal Baptist 60|Louisville 83 South Florida 79|Michigan St. 92 North Dakota St. 67|UCLA 75 UCF 71|UConn 82 Furman 71
 Florida 114 Prairie View 55|Iowa 67 Clemson 61|Vanderbilt 78 McNeese 68|Nebraska 76 Troy 47|VCU 82 North Carolina 78|Illinois 105 Penn 70|Texas A&M 63 Saint Mary's 50|Houston 78 Idaho 47
 Arizona 92 Long Island 58|Utah St. 86 Villanova 76|High Point 83 Wisconsin 82|Arkansas 97 Hawaii 78|Texas 79 BYU 71|Gonzaga 73 Kennesaw St. 64|Miami (FL) 80 Missouri 66|Purdue 104 Queens (N.C.) 69

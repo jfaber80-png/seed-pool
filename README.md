@@ -47,7 +47,7 @@ The password screen and the page code can be downloaded by anyone, as on any Git
 
 Men's seasons have ids like `2027`, women's like `2027w`. The score sync relies on that `w`.
 
-- On selection day, a site admin opens Your name > Tournaments and loads the men's and women's teams once each, for every pool. Paste region, seed and team, one per line. Opening round pairings go on the same seed; the score feed replaces them with the winner.
+- On selection day, a site admin opens Your name > Tournaments and loads the men's and women's teams once each, for every pool. Paste region, seed and team, one per line. After the team you can add record, conference, NET rank, Q1, Q2, Q3, Q4 and KenPom, in that order, any of them blank. Do not show KenPom ratings on the public site without KenPom's written permission. An existing database needs `supabase/migrations/005_team_details.sql` for the 2026 details. Opening round pairings go on the same seed; the score feed replaces them with the winner.
 - List regions so the first two meet in one national semifinal and the last two in the other.
 - To add another season, insert a row in `seasons`, set `SEASON_IDS`, and change the dates in the schedule.
 

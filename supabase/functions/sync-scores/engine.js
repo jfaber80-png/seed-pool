@@ -256,18 +256,38 @@ export function parseCSV(text) {
   return rows.map(r => r.map(c => c.trim())).filter(r => r.some(Boolean));
 }
 
-/** Field list: region, seed, team. Play-ins as "Texas/NC State". The first two regions listed meet in a semifinal. */
+export const CONFERENCES = { ACC: 'Atlantic Coast', B10: 'Big Ten', B12: 'Big 12', SEC: 'Southeastern', BE: 'Big East', AAC: 'American', A10: 'Atlantic 10', MWC: 'Mountain West', WCC: 'West Coast', MVC: 'Missouri Valley', PAC: 'Pac-12', AE: 'America East', ASUN: 'Atlantic Sun', BSKY: 'Big Sky', BSO: 'Big South', BW: 'Big West', CAA: 'Coastal Athletic', CUSA: 'Conference USA', HOR: 'Horizon League', IVY: 'Ivy League', MAAC: 'Metro Atlantic', MAC: 'Mid-American', MEAC: 'Mid-Eastern', NEC: 'Northeast', OVC: 'Ohio Valley', PAT: 'Patriot League', SOC: 'Southern', SLC: 'Southland', SWAC: 'Southwestern', SUM: 'Summit League', SBC: 'Sun Belt', UAC: 'United Athletic', WAC: 'Western Athletic' };
+const COLUMNS = ['record', 'conference', 'NET', 'Q1', 'Q2', 'Q3', 'Q4', 'KenPom'];
+function details(cells, who, errors) {
+  const d = {}, wl = (v, what) => { if (!/^\d{1,2}[-–]\d{1,2}$/.test(v)) errors.push(`${who}: ${what} "${v}" should look like 28-5`); return v.replace('–', '-'); }, [rec, conf, net, q1, q2, q3, q4, kp] = cells;
+  if (rec) d.rec = wl(rec, COLUMNS[0]);
+  if (conf) { const c = conf.toUpperCase(); d.conf = CONFERENCES[c] ? c : Object.keys(CONFERENCES).find(k => CONFERENCES[k].toUpperCase() === c) || conf; if (d.conf.length > 5) errors.push(`${who}: use a short name for the conference "${conf}"`); }
+  if (net) { if (/^\d{1,3}$/.test(net)) d.net = +net; else errors.push(`${who}: NET "${net}" should be a rank`); }
+  const q = [q1, q2, q3, q4]; if (q.some(Boolean)) { if (q.every(Boolean)) d.q = q.map((v, i) => wl(v, COLUMNS[i + 3])); else errors.push(`${who}: fill in all four quadrants or none`); }
+  if (kp) { if (/^[+-]?\d{1,3}(\.\d+)?$/.test(kp)) d.kp = kp; else errors.push(`${who}: KenPom "${kp}" should be a number`); }
+  return d;
+}
+
+/** Record, conference, NET, quadrants and KenPom to show for a place. An undecided opening round game shows both records. */
+export function teamDetails(f) {
+  if (!f?.pair) return f || {};
+  if (!f.n.includes('/')) return f.pair.find(p => normalName(p.n) === normalName(f.n)) || {};
+  const both = k => [...new Set(f.pair.map(p => p[k]).filter(Boolean))].join('/'), rec = f.pair.every(p => p.rec) ? f.pair.map(p => p.rec).join('/') : ''; return { rec, conf: both('conf') };
+}
+
+/** Field list: region, seed, team, then optional COLUMNS. Play-ins as "Texas/NC State". The first two regions listed meet in a semifinal. */
 export function parseField(text) {
-  const rows = parseCSV(text).filter(r => /^\d+$/.test(r[1] || '')), regions = [], field = {}, errors = [];
-  for (const [reg, seed, name] of rows) {
+  const rows = parseCSV(text).filter(r => /^\d+$/.test(r[1] || '')), regions = [], field = {}, errors = [], teams = {};
+  for (const [reg, seed, name, ...cells] of rows) {
     if (!regions.includes(reg)) regions.push(reg);
     const i = regions.indexOf(reg);
     if (i > 3) { errors.push(`More than four regions: ${reg}`); continue; }
     if (+seed < 1 || +seed > 16) { errors.push(`Seed ${seed} is not 1 to 16`); continue; }
-    const slot = REGION_LETTERS[i] + +seed;
-    if (field[slot]) field[slot].n += '/' + name; else field[slot] = { n: name };
-    if (!name) errors.push(`${reg} ${seed} has no team`);
+    if (!name) { errors.push(`${reg} ${seed} has no team`); continue; }
+    const slot = REGION_LETTERS[i] + +seed, names = name.split('/').map(n => n.trim());
+    names.forEach((n, k) => (teams[slot] ||= []).push({ n, ...details(cells.map(c => names.length > 1 ? (c.split('/')[k] || '').trim() : c), n, errors) }));
   }
+  for (const [slot, t] of Object.entries(teams)) field[slot] = t.length === 1 ? t[0] : { n: t.map(x => x.n).join('/'), ...(t.some(x => Object.keys(x).length > 1) ? { pair: t } : {}) };
   const missing = SLOTS.filter(s => !field[s]);
   if (missing.length) errors.push(`${missing.length} of 64 places are empty${regions.length ? ', such as ' + (regions[REGION_LETTERS.indexOf(missing[0][0])] || 'a missing region') + ' ' + seedOf(missing[0]) : ''}`);
   return { regions, field, errors };

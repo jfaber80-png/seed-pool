@@ -1,6 +1,7 @@
 // The women's 2026 field and every result, for practice pools.
 // Regions are ordered so that the first two met in one national semifinal and the last two in the other.
 import { resultsFromScores, REGION_LETTERS } from './engine.js';
+import { details2026w } from './details-2026.js';
 const R = {
   'Fort Worth 1': ['UConn','Vanderbilt','Ohio St.','North Carolina','Maryland','Notre Dame','Illinois','Iowa St.','Syracuse','Colorado','Fairfield','Murray St.','Western Illinois','Howard','High Point','UTSA'],
   'Sacramento 4': ['South Carolina','Iowa','TCU','Oklahoma','Michigan St.','Washington','Georgia','Clemson','USC','Virginia','South Dakota St.','Colorado St.','Idaho','UC San Diego','Fairleigh Dickinson','Southern'],
@@ -9,7 +10,7 @@ const R = {
 };
 const WAS = { B10: 'Virginia/Arizona St.', B16: 'Southern/Samford', C11: 'Nebraska/Richmond', D16: 'Missouri St./Stephen F. Austin' };
 const field = {};
-Object.values(R).forEach((t, i) => t.forEach((n, s) => { const k = REGION_LETTERS[i] + (s + 1); field[k] = { n }; if (WAS[k]) field[k].was = WAS[k]; }));
+Object.values(R).forEach((t, i) => t.forEach((n, s) => { const k = REGION_LETTERS[i] + (s + 1); field[k] = { n, ...details2026w[n] }; if (WAS[k]) field[k].was = WAS[k]; }));
 const G = `UConn 90 UTSA 52|Syracuse 72 Iowa St. 63|Maryland 99 Murray St. 67|North Carolina 82 Western Illinois 51|Notre Dame 79 Fairfield 60|Ohio St. 75 Howard 54|Illinois 66 Colorado 57|Vanderbilt 102 High Point 61
 UConn 98 Syracuse 45|North Carolina 74 Maryland 66|Notre Dame 83 Ohio St. 73|Vanderbilt 75 Illinois 57|UConn 63 North Carolina 42|Notre Dame 67 Vanderbilt 64|UConn 70 Notre Dame 52
 UCLA 96 Cal Baptist 43|Oklahoma St. 82 Princeton 68|Ole Miss 81 Gonzaga 66|Minnesota 75 Green Bay 58|Baylor 67 Nebraska 62|Duke 81 Charleston 64|Texas Tech 57 Villanova 52|LSU 116 Jacksonville 58
