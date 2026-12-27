@@ -191,6 +191,8 @@ export function quickPick(mode, { hunches = {}, random = Math.random, keep = {} 
     if (picks[seed]) continue;
     let opts = [...REGION_LETTERS].map(r => r + seed);
     if (mode === 'model') { const top = Math.max(...opts.map(s => exp[s])); opts = opts.filter(s => exp[s] > top - 1e-6); }
+    if (mode === 'spread') { // Each group of four teams that meets by the second round gets one pick, so none knock each other out early.
+      const free = opts.filter(o => !Object.values(picks).some(x => { const g = meetingGame(o, x); return g && roundOf(g) <= 2; })); if (free.length) opts = free; }
     if (mode === 'spread' || mode === 'model') { const low = Math.min(...opts.map(s => used[s[0]])); opts = opts.filter(s => used[s[0]] === low); }
     picks[seed] = opts[Math.floor(random() * opts.length)]; used[picks[seed][0]]++;
   }
