@@ -76,3 +76,6 @@ Men's seasons have ids like `2027`, women's like `2027w`. The score sync relies 
 - Forecasts use seed strength only.
 - Paid upgrades are not connected to a payment company. Free pools are capped at 25 entries by the database; the other full-pool features are hidden in the app only.
 - There are no email reminders yet. The Share tab writes updates for you to paste.
+
+## Money in full pools
+Full pools do not record entry amounts, prizes or who has settled. Saved values are kept but hidden and frozen. An existing database needs `supabase/migrations/006_no_money_in_full_pools.sql`. To allow it again: `update public.site_settings set full_pool_fees = true;`
