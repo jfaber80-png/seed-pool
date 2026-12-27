@@ -38,7 +38,6 @@ A database set up before December 26, 2026 also needs `supabase/migrations/003_c
 | Switch | How |
 | --- | --- |
 | Site password | `select set_site_password('...')`, or `null` for none |
-| Entry amounts for everyone | `update site_settings set public_fees = true;` Off by default: only site admins can set one |
 | Turn on a full pool by hand | Manage > Plan, as site admin |
 
 The password screen and the page code can be downloaded by anyone, as on any GitHub Pages site. What the password protects is everything in the database: without it nobody can create or join a pool.
@@ -55,19 +54,19 @@ Men's seasons have ids like `2027`, women's like `2027w`. The score sync relies 
 
 | Path | What it does |
 | --- | --- |
-| `js/engine.js` | Scoring, ranking, ties, payouts, best possible, forecasts, field lists. No page code. |
+| `js/engine.js` | Scoring, ranking, ties, best possible, forecasts, field lists. No page code. |
 | `js/app.js` | Pages and actions |
 | `js/store-local.js`, `js/store-supabase.js` | Preview and live storage, same methods |
-| `js/legal.js` | Terms, privacy notice, pools and money (drafts) |
+| `js/legal.js` | Terms, privacy notice, entertainment only page (drafts) |
 | `supabase/` | Tables, access rules, season data, test pool, score sync. Edit `migrations/`, then run `node supabase/make-seed.mjs` to rebuild `setup.sql` |
 | `tests/` | Scoring tests, and attempts to break the access rules in a real Postgres |
 
 ## Rules the database enforces
 
 - Nobody in a pool, the manager included, can read another person's picks before the lock.
-- After the lock, players cannot change picks, and the manager cannot change lock time, scoring or prizes.
+- After the lock, players cannot change picks, and the manager cannot change lock time or scoring.
 - The database allows a manager to add entries for people without accounts, labeled if after the lock. The app has no screen for it.
-- Only a pool's manager can see its players' emails and how they settled. Only site admins can list who asked for new game alerts.
+- Only a pool's manager can see its players' emails. Only site admins can list who asked for new game alerts.
 - Only site admins and the score feed can change results. An admin's fix is never overwritten by the feed.
 
 ## Known limits
@@ -77,5 +76,5 @@ Men's seasons have ids like `2027`, women's like `2027w`. The score sync relies 
 - Paid upgrades are not connected to a payment company. Free pools are capped at 25 entries by the database; the other full-pool features are hidden in the app only.
 - There are no email reminders yet. The Share tab writes updates for you to paste.
 
-## Money in full pools
-Full pools do not record entry amounts, prizes or who has settled. Saved values are kept but hidden and frozen. An existing database needs `supabase/migrations/006_no_money_in_full_pools.sql`. To allow it again: `update public.site_settings set full_pool_fees = true;`
+## No money
+Pools are for entertainment only. The app and database have no fields for entry amounts, prizes or payments, and the terms prohibit real-money wagering. A database set up before December 27, 2026 needs `supabase/migrations/006_remove_money.sql`, run once. It deletes any money data saved earlier.

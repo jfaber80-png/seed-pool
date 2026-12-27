@@ -88,36 +88,7 @@ export function standings(entries, results, settings = {}) {
     const picks = Object.values(entry.picks || {});
     return { entry, total: scoreEntry(entry.picks || {}, wins, rules), alive: picks.filter(s => !out.has(s)).length, best: bestPossible(entry.picks || {}, results, rules) };
   }));
-  const prizes = payouts(rows, settings);
-  rows.forEach(r => { r.prize = prizes.get(r.entry.id) || 0; });
   return rows;
-}
-
-/**
- * Prizes in cents. Same maths as the workbook: last place gets a fixed amount back, and the
- * places share (pot - last place prize) by percentage. Tied entries split the prizes they cover.
- */
-export function payouts(rows, { fee = 0, shares = [], lastPrize = 0 } = {}) {
-  const prizes = new Map(), n = rows.length, pot = Math.round(fee * 100) * n;
-  if (!pot || !n) return prizes;
-  const minTotal = rows[n - 1].total, lastTied = rows.filter(r => r.total === minTotal);
-  const hasLast = lastPrize > 0 && lastTied[0].rank > shares.length; // skipped in small pools where last is already a prize place
-  const last = hasLast ? Math.min(Math.round(lastPrize * 100), pot) : 0, rest = pot - last;
-  const place = shares.map(p => Math.floor(rest * p / 100 + 1e-6));
-  const whole = Math.abs(shares.reduce((a, b) => a + b, 0) - 100) < 1e-6;
-  if (whole && place.length) place[0] += rest - place.reduce((a, b) => a + b, 0);
-  const split = (group, cents) => { const each = Math.floor(cents / group.length); let extra = cents - each * group.length;
-    for (const r of group) prizes.set(r.entry.id, (prizes.get(r.entry.id) || 0) + each + (extra-- > 0 ? 1 : 0)); };
-  for (let i = 0; i < n;) {
-    const group = rows.filter(r => r.rank === rows[i].rank);
-    const cents = place.slice(i, i + group.length).reduce((a, b) => a + b, 0);
-    if (cents) split(group, cents);
-    i += group.length;
-  }
-  // A pool smaller than its number of prizes: unclaimed places go to first, so the whole pot is paid out.
-  if (whole && place.length > n) split(rows.filter(r => r.rank === 1), place.slice(n).reduce((a, b) => a + b, 0));
-  if (last) split(lastTied, last);
-  return prizes;
 }
 
 // ---------- forecasting ----------
@@ -150,13 +121,13 @@ export function expectedWins(results = {}, hunches = {}) {
 
 export function rng(seed = 1) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
-/** Play the rest of the tournament n times. Returns chance of finishing first / in the prizes, and what to root for. */
-export function simulate(entries, results, { rules = DEFAULT_RULES, n = 2000, hunches = {}, prizePlaces = 6, focus = null, random = rng(20270318) } = {}) {
+/** Play the rest of the tournament n times. Returns each entry's chance of finishing first, and what to root for. */
+export function simulate(entries, results, { rules = DEFAULT_RULES, n = 2000, hunches = {}, focus = null, random = rng(20270318) } = {}) {
   const E = entries.length, pts = SLOTS.map(s => pointsPerWin(seedOf(s), rules));
   const pickIdx = entries.map(e => Object.values(e.picks || {}).map(s => SLOT_INDEX[s]));
   const str = SLOTS.map(s => strength(s, hunches));
   const fixed = []; for (let r = 1; r <= 6; r++) for (let i = 0; i < gamesInRound(r); i++) { const g = results[gameId(r, i)]; fixed.push(g ? SLOT_INDEX[g.w] : -1); }
-  const first = new Float64Array(E), prize = new Float64Array(E), rankSum = new Float64Array(E), totals = new Float64Array(E), wins = new Float64Array(64);
+  const first = new Float64Array(E), rankSum = new Float64Array(E), totals = new Float64Array(E), wins = new Float64Array(64);
   const fi = focus ? entries.findIndex(e => e.id === focus) : -1, open = [];
   let k0 = 0; for (let r = 1; r <= 6; r++) for (let i = 0; i < gamesInRound(r); i++, k0++) { const p = participants(results, r, i); if (fixed[k0] < 0 && p[0] && p[1]) open.push({ k: k0, id: gameId(r, i), a: SLOT_INDEX[p[0]], b: SLOT_INDEX[p[1]], n: [0, 0], w: [0, 0], pts: [0, 0] }); }
   const winners = new Int16Array(63);
@@ -171,13 +142,12 @@ export function simulate(entries, results, { rules = DEFAULT_RULES, n = 2000, hu
     let top = -1;
     for (let e = 0; e < E; e++) { let s = 0; for (const x of pickIdx[e]) s += wins[x]; totals[e] = s; if (s > top) top = s; }
     const sorted = Float64Array.from(totals).sort(); let tied = 0; for (let e = 0; e < E; e++) if (totals[e] === top) tied++;
-    const cut = sorted[Math.max(0, E - prizePlaces)];
-    for (let e = 0; e < E; e++) { if (totals[e] === top) first[e] += 1 / tied; if (totals[e] >= cut) prize[e]++;
+    for (let e = 0; e < E; e++) { if (totals[e] === top) first[e] += 1 / tied;
       let lo = 0, hi = E; while (lo < hi) { const m = lo + hi >> 1; if (sorted[m] > totals[e]) hi = m; else lo = m + 1; } rankSum[e] += E - lo + 1; }
     if (fi >= 0) for (const g of open) { const side = winners[g.k] === g.a ? 0 : 1; g.n[side]++; if (totals[fi] === top) g.w[side] += 1 / tied; }
   }
   return {
-    byEntry: Object.fromEntries(entries.map((e, i) => [e.id, { first: first[i] / n, prize: prize[i] / n, avgRank: rankSum[i] / n }])),
+    byEntry: Object.fromEntries(entries.map((e, i) => [e.id, { first: first[i] / n, avgRank: rankSum[i] / n }])),
     rooting: open.map(g => ({ id: g.id, slots: [SLOTS[g.a], SLOTS[g.b]], chance: g.w.map((w, s) => g.n[s] ? w / g.n[s] : 0) }))
       .sort((x, y) => Math.abs(y.chance[0] - y.chance[1]) - Math.abs(x.chance[0] - x.chance[1]))
   };

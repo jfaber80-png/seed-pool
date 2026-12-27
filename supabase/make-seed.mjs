@@ -25,7 +25,7 @@ update public.seasons set field = ${q(a.field)} where id in ('2026', '2026-test'
 update public.seasons set field = ${q(aw.field)} where id = '2026w';\n`);
 
 const read = f => fs.readFileSync(new URL('./migrations/' + f, import.meta.url), 'utf8');
-fs.writeFileSync(new URL('./setup.sql', import.meta.url), `-- Seed Pool: complete database setup. Paste all of this into the Supabase SQL editor and run it once.\n-- Built from the files in migrations/ by make-seed.mjs.\nbegin;\n${read('001_seed_pool.sql')}\n${read('002_seasons.sql')}\n${read('003_contacts_and_alerts.sql')}\n${read('004_womens_tournament.sql')}\n${read('006_no_money_in_full_pools.sql')}commit;\n`);
+fs.writeFileSync(new URL('./setup.sql', import.meta.url), `-- Seed Pool: complete database setup. Paste all of this into the Supabase SQL editor and run it once.\n-- Built from the files in migrations/ by make-seed.mjs.\nbegin;\n${read('001_seed_pool.sql')}\n${read('002_seasons.sql')}\n${read('003_contacts_and_alerts.sql')}\n${read('004_womens_tournament.sql')}\n${read('006_remove_money.sql').replace(/^(begin|commit);$/gm, '')}commit;\n`);
 fs.writeFileSync(new URL('./test-pool.sql', import.meta.url), `-- Makes a test pool you manage: 2026 teams, 75 made-up entries, made-up results through the second round.
 -- Sign in to the site once, make yourself site admin, then run this. Delete the pool from its Manage tab when done.
 do $$
@@ -34,11 +34,10 @@ begin
   if v_owner is null then raise exception 'Make yourself a site admin first'; end if;
   insert into public.pools (season_id, name, join_code, owner_id, locks_at, replay_round, plan, settings, manager_agreed_at)
   values ('2026-test', 'Test pool: 2026 teams', upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8)), v_owner, '2026-03-19T15:00:00Z', 0, 'full',
-    ${q({ fee: 10, shares: [45, 20, 15, 10, 6, 4], lastPrize: 10, maxPerPerson: 10, rules: { base: 10, seedMultiplier: 1 }, note: 'For testing. Nothing here is real except the teams.' })}, now()) returning id into v_pool;
+    ${q({ maxPerPerson: 10, rules: { base: 10, seedMultiplier: 1 }, note: 'For testing. Nothing here is real except the teams.' })}, now()) returning id into v_pool;
   insert into public.pool_members (pool_id, user_id) values (v_pool, v_owner);
   insert into public.entries (pool_id, user_id, name, player_name, picks)
   select v_pool, case when n % 25 = 4 then v_owner end, e->>'name', e->>'player', e->'picks' from jsonb_array_elements(${q(madeUpEntries(75, 11))}::jsonb) with ordinality x(e, n);
-  update public.entries e set paid = true from (select id, row_number() over (order by name) n from public.entries where pool_id = v_pool) r where e.id = r.id and r.n % 7 <> 0;
   update public.pools set replay_round = 2 where id = v_pool;
   insert into public.entry_private (entry_id, email) select id, lower(regexp_replace(player_name || '.' || name, '[^A-Za-z.]+', '', 'g')) || '@example.com' from public.entries where pool_id = v_pool and user_id is null;
 end $$;\n`);

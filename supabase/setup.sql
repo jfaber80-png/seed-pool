@@ -326,44 +326,62 @@ update public.seasons set label = 'Men’s 2027 tournament' where id = '2027';
 update public.seasons set label = 'Practice: 2026 men’s teams, real results' where id = '2026';
 select public.write_results('2026w', '{"1-0":{"w":"A1","l":"A16","ws":90,"ls":52},"1-1":{"w":"A9","l":"A8","ws":72,"ls":63},"1-2":{"w":"A5","l":"A12","ws":99,"ls":67},"1-3":{"w":"A4","l":"A13","ws":82,"ls":51},"1-4":{"w":"A6","l":"A11","ws":79,"ls":60},"1-5":{"w":"A3","l":"A14","ws":75,"ls":54},"1-6":{"w":"A7","l":"A10","ws":66,"ls":57},"1-7":{"w":"A2","l":"A15","ws":102,"ls":61},"2-0":{"w":"A1","l":"A9","ws":98,"ls":45},"2-1":{"w":"A4","l":"A5","ws":74,"ls":66},"2-2":{"w":"A6","l":"A3","ws":83,"ls":73},"2-3":{"w":"A2","l":"A7","ws":75,"ls":57},"3-0":{"w":"A1","l":"A4","ws":63,"ls":42},"3-1":{"w":"A6","l":"A2","ws":67,"ls":64},"4-0":{"w":"A1","l":"A6","ws":70,"ls":52},"1-16":{"w":"C1","l":"C16","ws":96,"ls":43},"1-17":{"w":"C8","l":"C9","ws":82,"ls":68},"1-18":{"w":"C5","l":"C12","ws":81,"ls":66},"1-19":{"w":"C4","l":"C13","ws":75,"ls":58},"1-20":{"w":"C6","l":"C11","ws":67,"ls":62},"1-21":{"w":"C3","l":"C14","ws":81,"ls":64},"1-22":{"w":"C7","l":"C10","ws":57,"ls":52},"1-23":{"w":"C2","l":"C15","ws":116,"ls":58},"2-8":{"w":"C1","l":"C8","ws":87,"ls":68},"2-9":{"w":"C4","l":"C5","ws":65,"ls":63},"2-10":{"w":"C3","l":"C6","ws":69,"ls":46},"2-11":{"w":"C2","l":"C7","ws":101,"ls":47},"3-4":{"w":"C1","l":"C4","ws":80,"ls":56},"3-5":{"w":"C3","l":"C2","ws":87,"ls":85},"4-2":{"w":"C1","l":"C3","ws":70,"ls":58},"1-24":{"w":"D1","l":"D16","ws":87,"ls":45},"1-25":{"w":"D8","l":"D9","ws":70,"ls":60},"1-26":{"w":"D5","l":"D12","ws":71,"ls":56},"1-27":{"w":"D4","l":"D13","ws":82,"ls":54},"1-28":{"w":"D6","l":"D11","ws":68,"ls":55},"1-29":{"w":"D3","l":"D14","ws":72,"ls":52},"1-30":{"w":"D7","l":"D10","ws":76,"ls":61},"1-31":{"w":"D2","l":"D15","ws":83,"ls":48},"2-12":{"w":"D1","l":"D8","ws":100,"ls":58},"2-13":{"w":"D5","l":"D4","ws":74,"ls":73},"2-14":{"w":"D3","l":"D6","ws":69,"ls":68},"2-15":{"w":"D2","l":"D7","ws":92,"ls":63},"3-7":{"w":"D2","l":"D3","ws":71,"ls":52},"3-6":{"w":"D1","l":"D5","ws":76,"ls":54},"4-3":{"w":"D1","l":"D2","ws":77,"ls":41},"1-8":{"w":"B1","l":"B16","ws":103,"ls":34},"1-9":{"w":"B9","l":"B8","ws":71,"ls":67},"1-10":{"w":"B5","l":"B12","ws":65,"ls":62},"1-11":{"w":"B4","l":"B13","ws":89,"ls":59},"1-12":{"w":"B6","l":"B11","ws":72,"ls":54},"1-13":{"w":"B3","l":"B14","ws":86,"ls":40},"1-14":{"w":"B10","l":"B7","ws":82,"ls":73},"1-15":{"w":"B2","l":"B15","ws":58,"ls":48},"2-4":{"w":"B1","l":"B9","ws":101,"ls":59},"2-5":{"w":"B4","l":"B5","ws":77,"ls":71},"2-6":{"w":"B3","l":"B6","ws":62,"ls":59},"2-7":{"w":"B10","l":"B2","ws":83,"ls":75},"3-2":{"w":"B1","l":"B4","ws":94,"ls":68},"3-3":{"w":"B3","l":"B10","ws":79,"ls":69},"4-1":{"w":"B1","l":"B3","ws":78,"ls":52},"5-0":{"w":"B1","l":"A1","ws":62,"ls":48},"5-1":{"w":"C1","l":"D1","ws":51,"ls":44},"6-0":{"w":"C1","l":"B1","ws":79,"ls":51}}', 'manual');
 
--- Full pools do not record entry amounts, prizes or who has settled. Anything already saved is kept, only hidden and frozen.
--- To allow it again:  update public.site_settings set full_pool_fees = true;
--- Safe to run twice.
-alter table public.site_settings add column if not exists full_pool_fees boolean not null default false;
+-- Entertainment only: removes every money field. Deletes saved entry amounts, prize splits, paid marks and how entries settled.
+-- Pools, players, entries, picks and results are untouched. Works whether or not update 4 was run. Safe to run twice.
+
+drop trigger if exists guard_pool_money on public.pools;
+drop trigger if exists guard_entry_money on public.entries;
+drop trigger if exists guard_settled_by on public.entry_private;
+drop function if exists public.guard_pool_money(), public.guard_entry_money(), public.guard_settled_by(), public.money_blocked(uuid), public.set_paid(uuid, boolean), public.set_settled_by(uuid, text);
 
 create or replace function public.site_info() returns jsonb language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object('password', password_hash is not null, 'fees', public_fees, 'fullFees', full_pool_fees) from public.site_settings $$;
+  select jsonb_build_object('password', password_hash is not null) from public.site_settings $$;
+alter table public.site_settings drop column if exists public_fees, drop column if exists full_pool_fees;
 
-create or replace function public.money_blocked(p_pool uuid) returns boolean language sql stable security definer set search_path = '' as $$
-  select auth.uid() is not null and not (select full_pool_fees from public.site_settings)
-    and exists (select 1 from public.pools where id = p_pool and plan = 'full') $$;
-revoke execute on function public.money_blocked(uuid) from public, anon, authenticated;
-
-create or replace function public.guard_pool_money() returns trigger language plpgsql security definer set search_path = '' as $$
-declare v_new numeric := coalesce((new.settings->>'fee')::numeric, 0); v_old numeric := 0;
+create or replace function public.check_settings(p jsonb) returns void language plpgsql stable security definer set search_path = '' as $$
 begin
-  if tg_op = 'UPDATE' then v_old := coalesce((old.settings->>'fee')::numeric, 0); end if;
-  if new.plan = 'full' and v_new <> 0 and v_new <> v_old and auth.uid() is not null and not (select full_pool_fees from public.site_settings)
-    then raise exception 'Full pools do not record entry amounts or prizes'; end if;
+  if p ?| array['fee', 'shares', 'lastPrize'] then raise exception 'Pools here are for entertainment only, with no entry amounts or prizes'; end if;
+end $$;
+
+create or replace function public.guard_entry() returns trigger language plpgsql security definer set search_path = '' as $$
+declare v_set jsonb; v_locked boolean := public.is_locked(new.pool_id);
+begin
+  if not public.picks_ok(new.picks) then raise exception 'Picks must be one team from each seed'; end if;
+  if tg_op = 'UPDATE' then
+    if new.pool_id <> old.pool_id or new.user_id is distinct from old.user_id then raise exception 'An entry cannot be moved'; end if;
+    new.changed_after_lock := old.changed_after_lock or (v_locked and (new.picks <> old.picks));
+    new.updated_at := now();
+  else
+    select settings into v_set from public.pools where id = new.pool_id;
+    if new.user_id is not null and (select count(*) from public.entries where pool_id = new.pool_id and user_id = new.user_id) >= coalesce((v_set->>'maxPerPerson')::int, 10)
+      then raise exception 'You have reached this pool''s limit on entries'; end if;
+    if (select count(*) from public.entries where pool_id = new.pool_id) >= public.plan_limit((select plan from public.pools where id = new.pool_id))
+      then raise exception 'This pool has reached the most entries its plan allows'; end if;
+    new.changed_after_lock := v_locked;
+  end if;
   return new;
 end $$;
-drop trigger if exists guard_pool_money on public.pools;
-create trigger guard_pool_money before insert or update on public.pools for each row execute function public.guard_pool_money();
 
-create or replace function public.guard_entry_money() returns trigger language plpgsql security definer set search_path = '' as $$
-begin
-  if new.paid is distinct from old.paid and public.money_blocked(new.pool_id) then raise exception 'Full pools do not record who has settled'; end if;
-  return new;
-end $$;
-drop trigger if exists guard_entry_money on public.entries;
-create trigger guard_entry_money before update on public.entries for each row execute function public.guard_entry_money();
+drop function if exists public.pool_entries(uuid);
+create function public.pool_entries(p_pool uuid) returns table (id uuid, pool_id uuid, user_id uuid, name text, player_name text, picks jsonb, changed_after_lock boolean, hidden boolean, complete boolean)
+language sql stable security definer set search_path = '' as $$
+  select e.id, e.pool_id, e.user_id, e.name, e.player_name, case when v.see then e.picks else '{}'::jsonb end, e.changed_after_lock, not v.see, public.picks_complete(e.picks)
+  from public.entries e cross join lateral (select (e.user_id is not null and e.user_id = (select auth.uid())) or public.is_locked(e.pool_id) or (e.user_id is null and public.is_manager(e.pool_id)) as see) v
+  where e.pool_id = p_pool and public.is_member(p_pool) $$;
+drop function if exists public.pool_private(uuid);
+create function public.pool_private(p_pool uuid) returns table (entry_id uuid, email text)
+language sql stable security definer set search_path = '' as $$
+  select e.id, coalesce(u.email::text, x.email) from public.entries e
+  left join auth.users u on u.id = e.user_id left join public.entry_private x on x.entry_id = e.id
+  where e.pool_id = p_pool and public.is_manager(p_pool) $$;
+revoke execute on function public.pool_entries(uuid), public.pool_private(uuid) from public, anon;
+grant execute on function public.pool_entries(uuid), public.pool_private(uuid) to authenticated;
 
-create or replace function public.guard_settled_by() returns trigger language plpgsql security definer set search_path = '' as $$
-begin
-  if new.settled_by is not null and (tg_op = 'INSERT' or new.settled_by is distinct from old.settled_by)
-    and public.money_blocked((select pool_id from public.entries where id = new.entry_id)) then raise exception 'Full pools do not record who has settled'; end if;
-  return new;
-end $$;
-drop trigger if exists guard_settled_by on public.entry_private;
-create trigger guard_settled_by before insert or update on public.entry_private for each row execute function public.guard_settled_by();
+alter table public.entries drop column if exists paid;
+alter table public.entry_private drop column if exists settled_by;
+
+alter table public.pools disable trigger guard_pool;
+update public.pools set settings = settings - 'fee' - 'shares' - 'lastPrize' where settings ?| array['fee', 'shares', 'lastPrize'];
+alter table public.pools enable trigger guard_pool;
+
 commit;

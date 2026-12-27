@@ -3,25 +3,22 @@
 Not legal advice. Prepared to make a review quicker.
 
 ## What the product does
-Record-keeping for private pools: picks, scores, standings. It never collects, holds or pays out pool or prize money. Pools are free with limited features. The plan is to sell a full version for one flat price, $19.99 per pool per season, the same whatever the pool's size or stakes. Entry amounts are off for everyone except the site's own admins until counsel approves.
+Score-keeping for private pools: picks, scores, standings. For entertainment only. The terms prohibit real-money wagering, including entry fees, buy-ins, pots and side bets, on or off the site. There are no fields for entry amounts, prizes or payments (removed December 26, 2026). Pools are free with limited features. The plan is to sell a full version of the software for one flat price, $19.99 per pool per season, the same whatever the pool's size.
 
 ## The main point
-"Private, not gambling" is not safe wording. An entry fee, a prize and an uncertain result can be gambling under state law even among friends. The app does not claim otherwise.
+"Entertainment only" is a rule in the terms, not a guarantee about what players do. A pool with an entry fee, a prize and an uncertain result can be gambling under state law even among friends.
 
 ## Ask
-1. The paid version is the newest and largest question. Does charging a flat software fee to a manager whose pool also has an entry fee make the operator a paid participant in gambling? Social gambling exemptions often depend on nobody profiting. Would it help to bar entry amounts from any pool that bought the full version?
-2. Stripe's help page names office pools as an example of prohibited gambling businesses. What should an application for written approval say, and is another payment company a better fit?
-3. Can a public site offer entry amount and prize tracking at all, or should public pools be free only? (`allowFeeTracking: false` in `config.js` removes the feature everywhere.)
-4. If it can stay: which states should be blocked, and is there an amount or pool size limit to enforce?
-5. Does tracking fees expose the operator to promoting or facilitating gambling, in the operator's state or a player's?
-6. Is the manager's checkbox at pool creation enough? It is stored with a time (`manager_agreed_at`).
-7. Are the terms, limits of liability, and governing law sound? Should they add arbitration?
-8. Privacy: which state laws apply, and is the under-13 approach (no accounts, adult enters a nickname) enough for COPPA?
-9. Trademarks: the site avoids "March Madness", "Final Four", "Sweet Sixteen" and "Elite Eight", and uses team names only to say who is playing. Is the NCAA mention in the footer fine? Is the name "Seed Pool" clear to use?
-10. Score data: can the public ESPN address be used, or is a licensed feed needed?
-11. Which company should run this? An existing LLC, or a separate one so its risk does not reach other sites?
-12. The site keeps an opt-in email list for news of new games. What do the emails need under CAN-SPAM and state law (postal address, unsubscribe link), and may anyone aged 13 to 17 be on the list?
-13. Texas Attorney General Opinion DM-344 (RQ-763) looked at a paid computer service used for betting games. It said the operator's fee defeats the social gambling defense, for the players too, and that the operator likely promotes gambling if it knows about the betting. Penal Code 47.02(b), 47.03 and 47.04. Does that reach a $19.99 software price paid by a manager whose pool has entry fees, when this site records those fees? Does keeping entry amounts out of every pool that bought the full version solve it?
-14. Competitors' terms (read December 26, 2026) include these, and ours do not yet: a liability cap, indemnity from managers, a refund policy, how terms change, rights to user content, and taxes. RunYourPool bans entry fees and prizes outright. OfficePoolStop limits them to $150 a player. Which should we copy?
-15. Built December 26, 2026: full pools do not record entry amounts, prizes or who has settled up. The database enforces it (`006_no_money_in_full_pools.sql`). Is that enough to answer questions 1 and 13, or should full pools also be refused when the site knows the pool has an entry fee?
-16. New draft clauses to check: refunds within 7 days if picks have not locked, buyers 18 or older, a cap of 12 months of payments or $100, managers covering claims from their own pools, taxes, posted content and changes to the terms. Governing law, court and the operator's name are still blank.
+1. Texas Attorney General Opinion DM-344 (RQ-763) looked at a paid computer service used for betting games. It said the operator's fee defeats the social gambling defense and that the operator likely promotes gambling if it knows about the betting (Penal Code 47.02(b), 47.03, 47.04). With wagering prohibited and no money fields, is selling the $19.99 full version safe?
+2. What must the operator do if it learns a pool is playing for money? Is a right to remove the pool enough, or is there a duty to act?
+3. Stripe's help page names office pools as an example of prohibited gambling businesses. Does this version of the product avoid that, and how should the application describe it?
+4. Is the wording of the ban clear and broad enough? Should a free prize, with nobody paying to play, be allowed? The draft does not address it.
+5. Is the manager's checkbox at pool creation enough? It is stored with a time (`manager_agreed_at`). Should joining players tick one too?
+6. Draft clauses to check: refunds within 7 days if picks have not locked, buyers 18 or older, a cap of 12 months of payments or $100, managers covering claims from their own pools, posted content, and changes to the terms. Should they add arbitration? Governing law, court and the operator's name are still blank.
+7. Privacy: which state laws apply, and is the under-13 approach (no accounts, adult enters a nickname) enough for COPPA?
+8. Trademarks: the site avoids "March Madness", "Final Four", "Sweet Sixteen" and "Elite Eight", and uses team names only to say who is playing. Is the NCAA mention in the footer fine? Is the name "Seed Pool" clear to use?
+9. Score data: can the public ESPN address be used, or is a licensed feed needed?
+10. Which company should run this? An existing LLC, or a separate one so its risk does not reach other sites?
+11. The site keeps an opt-in email list for news of new games. What do the emails need under CAN-SPAM and state law (postal address, unsubscribe link), and may anyone aged 13 to 17 be on the list?
+
+RunYourPool's terms, the closest match, also ban entry fees and prizes and describe the service as entertainment only.
