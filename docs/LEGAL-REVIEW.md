@@ -3,7 +3,7 @@
 Not legal advice. Prepared to make a review quicker.
 
 ## What the product does
-Record-keeping for private pools: picks, scores, standings. It never collects, holds or pays out pool or prize money. Pools are free with limited features. The plan is to sell a full version per pool, per season: $15 for up to 40 entries, $39 for up to 80 and $79 above that. The price follows the number of entries, never the stakes. **Please check:** does a price that rises with the number of entries raise any concern that one flat price would not? Entry amounts are off for everyone except the site's own admins until counsel approves.
+Record-keeping for private pools: picks, scores, standings. It never collects, holds or pays out pool or prize money. Pools are free with limited features. The plan is to sell a full version for one flat price, $19.99 per pool per season, the same whatever the pool's size or stakes. Entry amounts are off for everyone except the site's own admins until counsel approves.
 
 ## The main point
 "Private, not gambling" is not safe wording. An entry fee, a prize and an uncertain result can be gambling under state law even among friends. The app does not claim otherwise.
@@ -21,3 +21,5 @@ Record-keeping for private pools: picks, scores, standings. It never collects, h
 10. Score data: can the public ESPN address be used, or is a licensed feed needed?
 11. Which company should run this? An existing LLC, or a separate one so its risk does not reach other sites?
 12. The site keeps an opt-in email list for news of new games. What do the emails need under CAN-SPAM and state law (postal address, unsubscribe link), and may anyone aged 13 to 17 be on the list?
+13. Texas Attorney General Opinion DM-344 (RQ-763) looked at a paid computer service used for betting games. It said the operator's fee defeats the social gambling defense, for the players too, and that the operator likely promotes gambling if it knows about the betting. Penal Code 47.02(b), 47.03 and 47.04. Does that reach a $19.99 software price paid by a manager whose pool has entry fees, when this site records those fees? Does keeping entry amounts out of every pool that bought the full version solve it?
+14. Competitors' terms (read December 26, 2026) include these, and ours do not yet: a liability cap, indemnity from managers, a refund policy, how terms change, rights to user content, and taxes. RunYourPool bans entry fees and prizes outright. OfficePoolStop limits them to $150 a player. Which should we copy?
