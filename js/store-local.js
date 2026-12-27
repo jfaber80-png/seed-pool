@@ -13,7 +13,7 @@ const samplePools = [
   { id: 'test', seasonId: '2026-test', name: 'Test pool: 2026 teams', code: 'TESTPOOL', ownerId: 'me', role: 'manager', plan: 'full', locksAt: '2026-03-19T15:00:00Z', replay: 2, sample: 'Real 2026 teams. Entries and results are made up, played through the second round.', settings: settings('For testing. Nothing here is real except the teams.') },
   { id: 'sample', seasonId: '2026', name: 'Sample pool: 2026 replay', code: 'SAMPLE26', ownerId: 'me', role: 'manager', plan: 'full', locksAt: '2026-03-19T15:00:00Z', replay: 3, sample: 'Real 2026 teams and results. Entries are made up.', settings: settings('Replay last season round by round to see how the app works.') }];
 const sampleEntries = (id, n, seed) => madeUpEntries(n, seed).map((e, i) => ({ id: `${id}-${i}`, poolId: id, userId: i % 25 === 3 ? 'me' : null, name: e.name, player: i % 25 === 3 ? 'You' : e.player, email: i % 25 === 3 ? 'you@example.com' : `${e.player}.${e.name}`.toLowerCase().replace(/[^a-z.]+/g, '') + '@example.com', paid: i % 7 !== 0, settledBy: '', picks: e.picks }));
-const VERSION = 5;
+const VERSION = 6;
 const fresh = () => ({ version: VERSION, me: { id: 'me', name: 'You' }, seasons: { 2027: copy(season2027), '2027w': copy(season2027w) }, pools: copy(samplePools), entries: [...sampleEntries('test', 75, 11), ...sampleEntries('sample', 100, 12)] });
 function upgrade(s) { // an earlier preview: keep the person's own pools, refresh the samples
   const f = fresh(), ids = ['test', ...(s.pools.some(p => p.id === 'sample') ? ['sample'] : [])];
