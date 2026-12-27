@@ -8,3 +8,4 @@ test('no gambling words outside the terms', async () => {
   assert.deepEqual(legal.terms[1].split('<h2>Who can use it</h2>')[1].match(BANNED) || [], []);
 });
 test('the terms still say plainly what is banned', async () => { const t = (await import('../js/legal.js')).legal.terms[1].split('<h2>Who can use it</h2>')[0]; for (const w of ['gambling', 'betting', 'wagering', 'entry fee', 'buy-in', 'pot', 'real money']) assert.ok(t.includes(w), w); });
+test('the boxes people tick rule out gambling by name', async () => { const { clickwrap } = await import('../js/legal.js'); for (const t of Object.values(clickwrap)) { assert.match(t, /will not use this (site|software) for gambling/); assert.match(t, /terms of use/); } });

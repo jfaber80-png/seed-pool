@@ -13,12 +13,12 @@ The site is free to play and records no money, so the copy should say that plain
 
 "Bracket manager" is only for the bracket view. Seed Pool players do not fill in a bracket, so do not call the product one.
 
-One exception: the terms of use must name what is banned (gambling, betting, wagering, entry fees, buy-ins, pots), because a ban nobody can read is no ban. `tests/copy.test.mjs` fails if those words appear anywhere else.
+The exceptions: the terms of use, and the boxes people tick to accept them, must name what is banned (gambling, betting, wagering, entry fees, buy-ins, pots), because a ban nobody can read is no ban. `tests/copy.test.mjs` fails if those words appear anywhere else.
 
 ## Receipt, once payments are approved
 - Item: Seed Pool commissioner software upgrade, 2027 season, one pool
 - Description: One flat software fee. Playing is free. This does not enter anyone in a pool.
-- Card statement name: SEED POOL SOFTWARE
+- Card statement name: SEED POOL SCOREKEEPING
 
 ## Telling a payment company what this is
 Say it straight, and answer their questions directly even if the answer uses a word from the right-hand column:

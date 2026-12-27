@@ -1,5 +1,6 @@
 // Live store: Supabase accounts and database. Access rules are enforced by the database (supabase/migrations), not here.
 import { config } from '../config.js';
+import { TERMS_VERSION } from './legal.js';
 let sb;
 async function client() {
   if (!sb) { const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm'); sb = createClient(config.supabaseUrl, config.supabaseAnonKey, { auth: { flowType: 'pkce', detectSessionInUrl: true } }); }
@@ -18,12 +19,16 @@ export const store = {
   async enterSite(p) { return ok(await (await client()).rpc('enter_site', { p_password: p })); },
   async setPlan(id, plan) { ok(await (await client()).rpc('admin_set_plan', { p_pool: id, p_plan: plan })); },
   async me() { const c = await client(); user = (await c.auth.getSession()).data.session?.user || null; if (!user) return null;
+    const st = await c.rpc('my_status'); if (st.error && st.error.code !== 'PGRST202') throw new Error(st.error.message); const status = st.data || { terms: true, account: null, pools: [] };   // before update 6 there is nothing to check
     const p = ok(await c.from('profiles').select('*').eq('id', user.id).maybeSingle()); const [admin, access] = (await Promise.all([c.rpc('is_site_admin'), c.rpc('has_access')])).map(ok);
-    return { id: user.id, email: user.email, name: p?.display_name || '', adult: p?.confirmed_13_plus || false, siteAdmin: admin, access, alerts: p?.wants_alerts || false }; },
+    return { id: user.id, email: user.email, name: p?.display_name || '', adult: p?.confirmed_13_plus || false, siteAdmin: admin, access, termsOk: status.terms, suspended: status.account, suspendedPools: status.pools, alerts: p?.wants_alerts || false }; },
   async signIn(email) { const c = await client(); ok(await c.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } })); },
   async verifyCode(email, token) { const { error } = await (await client()).auth.verifyOtp({ email, token, type: 'email' }); if (error) throw new Error('That code did not work. It may be mistyped, or replaced by a newer email.'); },
   async signOut() { await (await client()).auth.signOut(); },
   async setName(name) { ok(await (await client()).from('profiles').upsert({ id: user.id, display_name: name, confirmed_13_plus: true })); },
+  async acceptTerms() { ok(await (await client()).rpc('accept_terms', { p_version: TERMS_VERSION })); },
+  async suspend(kind, target, on, reason) { return ok(await (await client()).rpc('admin_suspend', { p_kind: kind, p_target: target, p_on: on, p_reason: reason })); },
+  async enforcementLog() { return ok(await (await client()).rpc('admin_enforcement_log')); },
   async deleteAccount() { ok(await (await client()).rpc('delete_my_account')); await this.signOut(); },
   async seasons() { return ok(await (await client()).from('seasons').select('*').order('id', { ascending: false })).map(s => toSeason(s)); },
   async pools() { return ok(await (await client()).rpc('my_pools')).map(p => ({ ...toPool(p, user.id), entryCount: p.entry_count, mine: p.my_entries })); },

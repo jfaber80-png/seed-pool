@@ -28,7 +28,7 @@ export const isLocked = p => p.replay != null ? p.replay >= 1 : Date.now() >= Da
 export const store = {
   mode: 'preview',
   async site() { return { password: false }; },
-  async me() { return { ...load().me, siteAdmin: true }; },
+  async me() { return { ...load().me, siteAdmin: true, termsOk: true, suspended: null, suspendedPools: [] }; },
   async setName(name) { load().me.name = name; state.entries.forEach(e => { if (e.userId === 'me' && e.player === 'You') e.player = name; }); save(); },
   async seasons() { return ['2027', '2027w', '2026', '2026w', '2026-test'].map(seasonOf).map(s => ({ ...s, hasField: !!s.field })); },
   async pools() { const s = load(); return s.pools.map(p => ({ ...copy(p), entryCount: s.entries.filter(e => e.poolId === p.id).length, mine: s.entries.filter(e => e.poolId === p.id && e.userId === 'me').length })); },

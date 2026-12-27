@@ -78,3 +78,6 @@ Men's seasons have ids like `2027`, women's like `2027w`. The score sync relies 
 
 ## No money
 Pools are for entertainment only. The app and database have no fields for entry amounts, prizes or payments, and the terms prohibit real-money wagering. A database set up before December 27, 2026 needs `supabase/migrations/006_remove_money.sql`, run once. It deletes any money data saved earlier.
+
+## Terms and enforcement
+When the terms change in a way that matters, change `TERMS_VERSION` in `js/legal.js` and run `update public.site_settings set terms_version = '...'` with the same date. Everyone is asked to accept again. `docs/COMPLIANCE.md` has the launch gates and the takedown procedure. A live database at any point since update 1 needs only `supabase/update-6.sql`. `drafts/` is never deployed.

@@ -25,7 +25,7 @@ update public.seasons set field = ${q(a.field)} where id in ('2026', '2026-test'
 update public.seasons set field = ${q(aw.field)} where id = '2026w';\n`);
 
 const read = f => fs.readFileSync(new URL('./migrations/' + f, import.meta.url), 'utf8');
-fs.writeFileSync(new URL('./setup.sql', import.meta.url), `-- Seed Pool: complete database setup. Paste all of this into the Supabase SQL editor and run it once.\n-- Built from the files in migrations/ by make-seed.mjs.\nbegin;\n${read('001_seed_pool.sql')}\n${read('002_seasons.sql')}\n${read('003_contacts_and_alerts.sql')}\n${read('004_womens_tournament.sql')}\n${read('006_remove_money.sql').replace(/^(begin|commit);$/gm, '')}commit;\n`);
+fs.writeFileSync(new URL('./setup.sql', import.meta.url), `-- Seed Pool: complete database setup. Paste all of this into the Supabase SQL editor and run it once.\n-- Built from the files in migrations/ by make-seed.mjs.\nbegin;\n${read('001_seed_pool.sql')}\n${read('002_seasons.sql')}\n${read('003_contacts_and_alerts.sql')}\n${read('004_womens_tournament.sql')}\n${['006_remove_money.sql', '007_terms_and_enforcement.sql'].map(f => read(f).replace(/^(begin|commit);$/gm, '')).join('\n')}commit;\n`);
 fs.writeFileSync(new URL('./test-pool.sql', import.meta.url), `-- Makes a test pool you manage: 2026 teams, 75 made-up entries, made-up results through the second round.
 -- Sign in to the site once, make yourself site admin, then run this. Delete the pool from its Manage tab when done.
 do $$
@@ -41,3 +41,5 @@ begin
   update public.pools set replay_round = 2 where id = v_pool;
   insert into public.entry_private (entry_id, email) select id, lower(regexp_replace(player_name || '.' || name, '[^A-Za-z.]+', '', 'g')) || '@example.com' from public.entries where pool_id = v_pool and user_id is null;
 end $$;\n`);
+// Everything after update 1 in one file, for a live database at any point since. Safe to run twice.
+fs.writeFileSync(new URL('./update-6.sql', import.meta.url), `-- Seed Pool update 6. Includes updates 2 to 5, so run only this one. Safe to run again.\n${read('005_team_details.sql')}\n${read('006_remove_money.sql')}\n${read('007_terms_and_enforcement.sql')}`);
