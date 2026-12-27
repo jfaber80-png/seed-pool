@@ -80,3 +80,4 @@ table{border-collapse:collapse;width:100%}th{font-size:14px;font-weight:600;text
 @media(max-width:560px){.pop{grid-template-columns:28px repeat(2,minmax(0,1fr))}.pop>.num{grid-row:span 2}.root{gap:4px 10px}td,th{padding-inline:6px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-width:700px){.opt .rat b{font-size:14px}.rec{font:600 14px/1.1 "Barlow Condensed",sans-serif}.rat{font:500 14px/1.2 "Barlow Condensed",sans-serif}.rat>span:not(.qs){display:block;margin:0}.qs{grid-template-columns:1fr;font-size:14px}.qs i{display:inline;font-size:14px}}
+@media(max-width:700px){.pool.ent{display:block}.pool.ent .row{margin-top:10px}}
