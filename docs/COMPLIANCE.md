@@ -9,7 +9,7 @@ Not legal advice. The site stays behind its password and out of search until eve
 - [ ] Practice pool finished, and its problems fixed
 - [ ] Score sync tested on a finished date
 - [ ] Payment company has approved the product in writing (only needed before selling the upgrade)
-- [ ] `drafts/about.html` is completed and moved to the site root, then the password and `noindex` come off
+- [ ] The About page (`#about`, text in `js/legal.js`) shows the operator's name, address and email. It sits behind the site password with everything else. Then the password and `noindex` come off
 
 ## The five clauses, and where each one lives
 | Clause | In the terms | Backed by |

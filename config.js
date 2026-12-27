@@ -4,6 +4,7 @@ export const config = {
   supabaseAnonKey: 'sb_publishable_ZCPmBcokTXBZhpTEa6dj2w_eLhbU7ux', // public by design. Never put a secret key here.
   siteName: 'Seed Pool',
   operatorName: '',           // legal name of whoever runs the site, shown in the terms and privacy notice
+  mailingAddress: '',         // shown under Contact on the About page
   contactEmail: '',           // where privacy and support requests go
   governingState: '',         // e.g. Texas
   fullPoolPrice: '$19.99',    // shown on the upgrade panel: one flat software price per pool, per season, whatever its size

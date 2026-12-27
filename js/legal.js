@@ -9,6 +9,13 @@ export const clickwrap = {
   pool: 'I certify that this pool is free to play and follows the laws that apply to us, and that I will not use this software for gambling or to make a profit. I know the people I am inviting, and I accept the <a href="#terms">terms of use</a>.'
 };
 export const legal = {
+about: ['About', `<p>Score-keeping software for private groups of family and friends. Free to play, for bragging rights.</p>
+<h2>What it does</h2><p>Players pick one college basketball team from each seed before the national tournament. They earn points when those teams win. The software collects the picks, keeps the season standings and shows each group a private leaderboard.</p>
+<h2>For entertainment only</h2><p>Playing is free. Nobody pays to enter, the winner gets bragging rights and nothing else, and the software has no fields for money. Playing for money is against our <a href="#terms">terms of use</a>, and we suspend groups that break them.</p>
+<h2>Price</h2><p><strong style="font-size:32px">${config.fullPoolPrice}</strong></p><p>An optional software upgrade for the commissioner who runs a group. One payment covers one group for one season. It is not a subscription, and the price does not change with group size. It adds what-if finishes, who picked whom, written group updates, a spreadsheet copy and room for up to 1,000 entries. Upgrades are not on sale yet.</p>
+<h2>How it is delivered</h2><p>The upgrade switches on in the commissioner’s account right after payment. Nothing is shipped.</p>
+<h2>Refunds and cancellation</h2><p>Ask within 7 days of buying, as long as picks in that group have not locked, and we refund the full price. There is nothing to cancel, because it does not renew.</p>
+<h2>Contact</h2><p>${[config.operatorName, config.mailingAddress, config.contactEmail && mail].filter(Boolean).join('<br>') || 'Contact details will be added here before the site opens to the public.'}</p>`],
 rules: ['Entertainment only', `${draft}
 <h2>Free to play, for bragging rights</h2><p>${config.siteName} is a group scorekeeper for family and friends. Playing is always free, and no money changes hands between players. Any other use is against the <a href="#terms">terms of use</a>.</p>
 <h2>What this site does</h2><p>It is score-keeping software for private groups who already know each other. It collects picks, keeps score and shows season standings on a private leaderboard. The site does not run any pool, and it has no place to record money.</p>

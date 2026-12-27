@@ -57,7 +57,7 @@ Men's seasons have ids like `2027`, women's like `2027w`. The score sync relies 
 | `js/engine.js` | Scoring, ranking, ties, best possible, forecasts, field lists. No page code. |
 | `js/app.js` | Pages and actions |
 | `js/store-local.js`, `js/store-supabase.js` | Preview and live storage, same methods |
-| `js/legal.js` | Terms, privacy notice, entertainment only page (drafts) |
+| `js/legal.js` | About, terms, privacy notice, entertainment only page (drafts) |
 | `supabase/` | Tables, access rules, season data, test pool, score sync. Edit `migrations/`, then run `node supabase/make-seed.mjs` to rebuild `setup.sql` |
 | `tests/` | Scoring tests, and attempts to break the access rules in a real Postgres |
 
@@ -80,4 +80,4 @@ Men's seasons have ids like `2027`, women's like `2027w`. The score sync relies 
 Pools are for entertainment only. The app and database have no fields for entry amounts, prizes or payments, and the terms prohibit real-money wagering. A database set up before December 27, 2026 needs `supabase/migrations/006_remove_money.sql`, run once. It deletes any money data saved earlier.
 
 ## Terms and enforcement
-When the terms change in a way that matters, change `TERMS_VERSION` in `js/legal.js` and run `update public.site_settings set terms_version = '...'` with the same date. Everyone is asked to accept again. `docs/COMPLIANCE.md` has the launch gates and the takedown procedure. A live database at any point since update 1 needs only `supabase/update-6.sql`. `drafts/` is never deployed.
+When the terms change in a way that matters, change `TERMS_VERSION` in `js/legal.js` and run `update public.site_settings set terms_version = '...'` with the same date. Everyone is asked to accept again. `docs/COMPLIANCE.md` has the launch gates and the takedown procedure. A live database at any point since update 1 needs only `supabase/update-6.sql`. The About page (`#about`) shows only after the site password, like every other page.
